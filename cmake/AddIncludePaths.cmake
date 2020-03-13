@@ -1,6 +1,17 @@
-if (AddIncludePaths_guard)
+# 
+# eForce UFSEL - Utility FSE Library
+# 
+# Written by Vojtech Michal
+# 
+# Copyright (c) 2020 eForce FEE Prague Formula
+# 
+# =====================================================
+# 
+# Very simple include file that only adds UFSEL source files to the compiler include path.
+
+if (IncludePathAdded)
 	return()
 endif()
-set(AddIncludePaths_guard YES)
+set(IncludePathAdded YES)
 
 include_directories(ufsel/include)

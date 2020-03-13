@@ -1,5 +1,6 @@
 
-### Utility FSE Library
+Utility FSE Library
+===================
 
 Universal collection of mostly header files containing possibly usefull stuff. 
 Wrappers, helper functions and/or classes, all of that can be located here.
@@ -7,8 +8,15 @@ Wrappers, helper functions and/or classes, all of that can be located here.
 ### General usage
 
 The project is mainly used by including requested cmake modules situated in ufsel/cmake directory.
-Each feature corresponds directly to one cmake module file, that takes care of all necessary work.
-It automatically adds include directories, includes other cmake modules etc.
+Each project feature corresponds directly to one cmake file, that takes care of all necessary work (defines, compiler flags etc).
+
+Many features require support in a form of header/implementation C++ files, which all reside within the ufsel/include directory.
+Using any feature automatically adds this directory to the include path. All header files are "turned off" by default using 
+preprocessor guards. Their functionality is enabled only when corresponding symbol is `#define`d, which is done automatically by 
+the Cmake script that requires given header as support.
+
+To include a feature and use it to the full potential in your project, you must only have to add this repo as git submodule and 
+include cmake script belonging to the desired feature in your CMakeLists.txt, as shown in HEAD of pdl-sw.
 
 ### Currently supported features
 
