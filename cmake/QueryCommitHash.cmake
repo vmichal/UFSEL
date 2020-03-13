@@ -4,7 +4,7 @@ if(QueryCommitHash_guard)
 endif()
 set(QueryCommitHash_guard YES)
 
-include(ufsel/cmake/.impl_AddIncludePaths)
+include(ufsel/cmake/AddIncludePaths.cmake)
 
 #Add definition which allows including the required header files.
 add_definitions("-DUFSEL_QUERY_COMMIT_HASH")
