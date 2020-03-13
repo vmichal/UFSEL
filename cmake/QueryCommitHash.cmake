@@ -7,9 +7,9 @@ set(QueryCommitHash_guard YES)
 include(ufsel/cmake/AddIncludePaths.cmake)
 
 #Add definition which allows including the required header files.
-add_definitions("-DUFSEL_QUERY_COMMIT_HASH")
+string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_QUERY_COMMIT_HASH ")
 
-add_definitions("-DGIT_COMMIT_HASH=\"`git rev-parse HEAD | cut -c1-8`\"")
+string(APPEND CMAKE_CXX_FLAGS " -DGIT_COMMIT_HASH=\"`git rev-parse HEAD | cut -c1-8`\" ")
 
 #I have put together this simple script that defines GIT_REPO_DIRTY to either 1 or 0 based on the current status of the compiled repo (dirty or not)
 #But as it turns out, I am unable to use it effectively, because my WSL-side git percieves all files as constantly dirty, due to line ending missmatch.
