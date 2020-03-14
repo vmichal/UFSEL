@@ -24,4 +24,4 @@ string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_GIT_COMMIT_HASH=\"`git rev-parse HEAD | 
 
 #Define symbol UFSEL_GIT_REPO_DIRTY to 0 iff the current repository contains NO unsaved work (has clean working directory). 
 #Otherwise 1 is used to indicate the existence of unsaved changes.
-string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_GIT_REPO_DIRTY=\"`git diff --ignore-space-at-eol --exit-code --quiet; echo $?`\" ")
+string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_GIT_REPO_DIRTY=\"`git diff --no-ext-diff --ignore-submodules --ignore-space-at-eol --exit-code --quiet && echo 0 || echo 1`\" ")

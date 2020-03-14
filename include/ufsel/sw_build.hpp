@@ -25,8 +25,6 @@
 #define CONCAT(a, b) a ## b
 #define FROM_HEX(y) CONCAT(0x, y)
 
-#pragma message("DIRTY=" stringify(UFSEL_GIT_REPO_DIRTY) ".")
-
 #if !defined(UFSEL_GIT_COMMIT_HASH)
 #error Compiler invocation did not specify build number via UFSEL_GIT_COMMIT_HASH. Please, define this constant.
 #else
