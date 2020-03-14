@@ -10,11 +10,11 @@
  * =====================================================
  *
  * This header file wraps the software version detection machinery. It contains code that simplifies
- * usage of constants defined by the QueryCommitHash module, which is required to compile this file.
+ * usage of constants defined by the QueryRepositoryState module, which is required to compile this file.
  */
 
-#if !defined(UFSEL_QUERY_COMMIT_HASH)
-#error You must not include this file without including the QueryCommitHash cmake module. 
+#if !defined(UFSEL_QUERY_REPOSITORY_STATE)
+#error You must not include this file without including the QueryRepositoryState cmake module. 
 #endif
 
 
@@ -25,18 +25,33 @@
 #define CONCAT(a, b) a ## b
 #define FROM_HEX(y) CONCAT(0x, y)
 
-#if !defined(GIT_COMMIT_HASH)
-#error Compiler invocation did not specify build number via GIT_COMMIT_HASH. Please, define this constant.
+#pragma message("DIRTY=" stringify(UFSEL_GIT_REPO_DIRTY) ".")
+
+#if !defined(UFSEL_GIT_COMMIT_HASH)
+#error Compiler invocation did not specify build number via UFSEL_GIT_COMMIT_HASH. Please, define this constant.
 #else
 #pragma message("Compiling commit " stringify(GIT_COMMIT_HASH) ".")
 #endif
 
+#if !defined(UFSEL_GIT_REPO_DIRTY)
+#error Build system did not detect, whether dirty or clean is being built. Please define constant UFSEL_GIT_REPO_DIRTY.
+#else
+#if GIT_REPO_DIRTY
+#pragma message("Warning: You are compiling DIRTY repository! Exercise caution and commit changes if you intend to flash the binary into the ECU!")
+#endif
+#endif
 
-namespace ufsel {
+
+namespace ufsel::git {
 
     /* Returns the first 8 hex digits of currently compiled Git commit's SHA1. */
-    constexpr std::uint32_t sw_build() {
-        return FROM_HEX(GIT_COMMIT_HASH);
+    constexpr std::uint32_t commit_hash() {
+        return FROM_HEX(UFSEL_GIT_COMMIT_HASH);
+    }
+
+    /* Returns true iff the currently compiled repository contains uncommited changes. */
+    constexpr bool has_dirty_working_tree() {
+        return UFSEL_GIT_REPO_DIRTY;
     }
 
 

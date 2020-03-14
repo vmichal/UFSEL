@@ -20,12 +20,17 @@ include cmake script belonging to the desired feature in your CMakeLists.txt, as
 
 ### Currently supported features
 
- - QueryCommitHash
+ - QueryRepositoryState
 
- QueryCommitHash
- ---------------
+ QueryRepositoryState
+ --------------------
  Modifies the build process to issue a call to git rev-parse during compilation to retrieve the SHA1 hash of HEAD.
- Eight leading characters from this sha are then given to the compiler as "-DGIT_COMMIT_HASH=wwxxyyzz".
- Using this cmake module in your project allows you to include header 'sw_build.hpp', which contains API to poll
- the commit's hash. 
+ Eight leading characters from this sha are then given to the compiler as `-DUFSEL_GIT_COMMIT_HASH=wwxxyyzz`.
+ 
+ Additionally, this feature detects whether the currently compiled git repository has dirty working tree with 
+ uncommitted changes. The constant `DUFSEL_GIT_REPO_DIRTY` is defined to either one or zero accordingly. 
+
+ Using this cmake module in your project allows you to include header `sw_build.hpp`, which contains API to query
+ the current repository state inside the namespace `ufsel::git`. 
+ You will be looking for functions `commit_hash` and `has_dirty_working_tree`.
 
