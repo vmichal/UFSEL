@@ -30,13 +30,14 @@
 #if !defined(UFSEL_GIT_COMMIT_HASH)
 #error Compiler invocation did not specify build number via UFSEL_GIT_COMMIT_HASH. Please, define this constant.
 #else
-#pragma message("Compiling commit " stringify(GIT_COMMIT_HASH) ".")
+#pragma message("Compiling commit " stringify(UFSEL_GIT_COMMIT_HASH) ".")
 #endif
 
 #if !defined(UFSEL_GIT_REPO_DIRTY)
 #error Build system did not detect, whether dirty or clean is being built. Please define constant UFSEL_GIT_REPO_DIRTY.
 #else
-#if GIT_REPO_DIRTY
+static_assert(UFSEL_GIT_REPO_DIRTY == 0 || UFSEL_GIT_REPO_DIRTY == 1, "Macro UFSEL_GIT_REPO_DIRTY must have values 0 or 1!");
+#if UFSEL_GIT_REPO_DIRTY
 #pragma message("Warning: You are compiling DIRTY repository! Exercise caution and commit changes if you intend to flash the binary into the ECU!")
 #endif
 #endif
