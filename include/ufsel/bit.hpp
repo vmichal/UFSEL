@@ -1,0 +1,323 @@
+#pragma once
+
+/*
+ * eForce UFSEL - Utility FSE Library
+ *
+ * Written by Vojtech Michal
+ *
+ * Copyright (c) 2020 eForce FEE Prague Formula
+ *
+ * =====================================================
+ *
+ * This header file wraps various useful bitwise operations and bit iteration
+ */
+
+#if !defined(UFSEL_BIT_OPERATIONS)
+#error You must not include this file without including the BitOperations cmake module. 
+#endif
+
+#include <type_traits>
+#include <limits>
+#include <iterator>
+#if __cpp_lib_bitops
+#include <bit>
+#endif
+
+
+namespace ufsel::bit {
+
+	namespace impl {
+		template<typename T>
+		constexpr int countr_zero(T value) {
+#ifdef __cpp_lib_bitops
+			return std::countr_zero(value);
+#else
+
+			for (int i = 0; value; ++i, value >>= 1)
+				if (value & 1)
+					return i;
+			return std::numeric_limits<std::make_unsigned_t<T>>::digits;
+#endif
+		}
+	}
+
+	inline namespace iterators {
+
+		/* Random access iterator traversing the low level bitwise representation of given integral value.
+		begins from least significant bit and goes to the most significant.
+		Dereferencing returns either zero iff given bit is cleared or a power of two if given bit is set (2 to the power of current index).
+		Current index is retrievable.
+		Suitable for use with std::reverse_iterator if iteration from msb to lsb is desired.
+		Useable by all standard algorithms with iterator based API.*/
+		template<typename T>
+		struct bit_iterator {
+			static_assert(std::is_integral_v<T> && not std::is_same_v<T, bool>);
+
+			//Types necessary for std::iterator_traits
+			using difference_type = std::ptrdiff_t;
+			using value_type = std::remove_cv_t<T>;
+			using reference = value_type;
+			using iterator_category = std::random_access_iterator_tag;
+
+			static constexpr int bit_count = std::numeric_limits<std::make_unsigned_t<value_type>>::digits;
+
+		private:
+			value_type const value_ = 0;
+			difference_type index_ = 0;
+
+			constexpr bit_iterator(T value, difference_type index) : value_{ value }, index_{ index } {}
+
+		public:
+			[[nodiscard]] constexpr static bit_iterator begin_for(T value) {
+				return bit_iterator{ value, 0 };
+			}
+
+			[[nodiscard]] constexpr static bit_iterator end_for(T value) {
+				return bit_iterator{ value, bit_count };
+			}
+
+			constexpr difference_type index() const { return index_; }
+
+			//Comparison operators
+			[[nodiscard]] constexpr bool operator< (bit_iterator const& rhs) const { return index_ < rhs.index_; }
+			[[nodiscard]] constexpr bool operator> (bit_iterator const& rhs) const { return index_ > rhs.index_; }
+			[[nodiscard]] constexpr bool operator==(bit_iterator const& rhs) const { return index_ == rhs.index_; }
+			[[nodiscard]] constexpr bool operator!=(bit_iterator const& rhs) const { return index_ != rhs.index_; }
+			[[nodiscard]] constexpr bool operator>=(bit_iterator const& rhs) const { return index_ >= rhs.index_; }
+			[[nodiscard]] constexpr bool operator<=(bit_iterator const& rhs) const { return index_ <= rhs.index_; }
+
+			//Arithmetic operators
+			constexpr auto& operator+=(difference_type n) { index_ += n; return *this; }
+			constexpr auto& operator-=(difference_type n) { index_ -= n; return *this; }
+
+			[[nodiscard]] constexpr bit_iterator operator+(difference_type n) const { return bit_iterator{ value_, index_ + n }; }
+			[[nodiscard]] constexpr bit_iterator operator-(difference_type n) const { return bit_iterator{ value_, index_ - n }; }
+
+			//Increment/Decrement
+			constexpr auto& operator++() { ++index_; return *this; }
+			constexpr auto& operator--() { --index_; return *this; }
+			[[nodiscard]] constexpr auto operator++(int) { auto const copy = *this; this->operator++(); return copy; }
+			[[nodiscard]] constexpr auto operator--(int) { auto const copy = *this; this->operator--(); return copy; }
+
+			//Distance
+			[[nodiscard]] constexpr difference_type operator-(bit_iterator const& rhs) const { return index_ - rhs.index_; }
+
+			//Dereference
+			[[nodiscard]] constexpr value_type operator*() const { return value_ & (value_type{ 1 } << index_); }
+			[[nodiscard]] constexpr value_type operator[](difference_type n) const { return value_ & (value_type{ 1 } << (index_ + n)); }
+
+		};
+
+		/* Iterator type supporting iteration over separate bits using a range based for loop.
+		Iteration runs over bitmasks (powers of two), not bit indices (e.g. 0 through 31)!
+		For iteration over bit indices, see index_iterator
+
+		Iteratively finds the least significant bit that has value equal to 'level' and returns it throught the * operator.
+		Takes value to iterate over by value and thus modifications for the purpose of iteration do not propagate to external world.
+
+		Example:
+		for (int i : bitmask_iterator<int, 1>{0b1010'0101})
+			//do something with i
+		In this example, i goes through values 1, 4, 32 and 128 in this order. */
+		template<typename T, int level>
+		struct bitmask_iterator {
+			static_assert(level == 1 || level == 0, "Level has to have a sensible value. If you find a bit with value 2, call me pls.");
+
+			//Types necessary for std::iterator_traits
+			using difference_type = std::ptrdiff_t;
+			using value_type = std::remove_cv_t<T>;
+			using reference = value_type;
+			using iterator_category = std::bidirectional_iterator_tag;
+
+		public:
+			bit_iterator<T> iter_;
+
+		public:
+			[[nodiscard]] constexpr static auto begin_for(T value) {
+				return bitmask_iterator{ bit_iterator<T>::begin_for(value) };
+			}
+
+			[[nodiscard]] constexpr static auto end_for(T value) {
+				return bitmask_iterator{ bit_iterator<T>::end_for(value) };
+			}
+
+			constexpr auto& operator++() {
+				for (++iter_; iter_.index() < bit_iterator<T>::bit_count; ++iter_)
+					if (bool(level == 1) == bool(*iter_))
+						return *this;
+				return *this;
+			}
+
+			constexpr auto& operator--() {
+				for (--iter_; iter_.index() >= 0; --iter_)
+					if (bool(level == 1) == bool(*iter_))
+						return *this;
+				return *this;
+			}
+
+			constexpr auto operator*() const {
+				return *iter_;
+			}
+
+			constexpr bool operator!=(bitmask_iterator const& rhs) const {
+				return iter_ != rhs.iter_;
+			}
+		};
+
+		/* Iterator over separate bits of given value.
+		Similar to bitmask_iterator, but operator* returns index (e.g. 0 through 31 for 4 Byte integer) of current bit. */
+		template<typename T, int level>
+		struct index_iterator : public bitmask_iterator<T, level> {
+
+			using base = bitmask_iterator<T, level>;
+			using typename base::difference_type;
+			using typename base::value_type;
+			using typename base::reference;
+			using typename base::iterator_category;
+
+			[[nodiscard]] constexpr static auto begin_for(T value) {
+				return index_iterator{ base::begin_for(value) };
+			}
+
+			[[nodiscard]] constexpr static auto end_for(T value) {
+				return index_iterator{ base::end_for(value) };
+			}
+
+			constexpr bool operator!=(index_iterator const& other) const {
+				return base::operator!=(other);
+			}
+
+			constexpr difference_type operator*() const {
+				return this->iter_.index();
+			}
+		};
+
+		/* Simple wrapper around integral value that is to be iterated over.
+		Exposes begin and end iterators.
+		Direction of iteration can be reversed using the reverse method.*/
+		template<typename Iter>
+		struct iterable_wrapper {
+			Iter const begin_, end_;
+
+			[[nodiscard]] constexpr auto begin() const { return begin_; }
+			[[nodiscard]] constexpr auto end()   const { return end_; }
+
+			//Returns a wrapper containing reverse iterators to the same data
+			[[nodiscard]] constexpr auto reverse() const {
+				using RevIter = std::reverse_iterator<Iter>;
+				return iterable_wrapper<RevIter>{RevIter{ end_ }, RevIter{ begin_ }};
+			}
+		};
+
+		/*Helper functions constructing iterator types. See their respective documentation for more info.
+		Returns a structure containing both the begin as well as end iterators. These iterators can be accessed
+		using the begin and end member functions or as members of aggregate (using structured binding/member access).
+
+		Allows the user to use the following syntax:
+		for (int i : make_bitmask_iterator<1>(0xcafe'babe))
+			; //do something with i
+
+		Note that it is not neccessary to specify the type template argument as the underlying iterable type is deduced.*/
+
+		template<typename Iter, typename T>
+		constexpr auto make_iterable_wrapper_for(T value) {
+			return iterable_wrapper{ Iter::begin_for(value), Iter::end_for(value) };
+		}
+
+		template<int level = 1, typename T>
+		constexpr auto make_bitmask_iterator(T value) {
+			return make_iterable_wrapper_for<bitmask_iterator<T, level>>(value);
+		}
+
+		template<int level = 1, typename T>
+		constexpr auto make_index_iterator(T value) {
+			return make_iterable_wrapper_for<index_iterator<T, level>>(value);
+		}
+
+		template<typename T>
+		constexpr auto make_bit_iterator(T value) {
+			return make_iterable_wrapper_for<bit_iterator<T>>(value);
+		}
+
+
+	} //end inline namespace iterators
+
+} //end namespace ufsel::bit
+
+//TODO move tests to separate file
+#include <numeric>
+#include <functional>
+#include <array>
+#include <algorithm>
+
+namespace ufsel::bit::tests {
+
+
+	constexpr bool test1() {
+		int result = 0;
+
+		for (unsigned i : make_index_iterator<1>(0b1100'0011))
+			result += i;
+
+		return result == 0 + 1 + 6 + 7;
+	}
+
+	constexpr bool test2() {
+		constexpr unsigned test_value = 0xcafe'babe;
+		using iter = bit_iterator<decltype(test_value)>;
+
+		return std::reduce(iter::begin_for(test_value), iter::end_for(test_value), 0, std::plus<>{}) == test_value;
+	}
+
+	constexpr bool test3() {
+		constexpr std::uint8_t value = 0b1010'0010;
+		std::array<bool, 8> array;
+
+		std::copy(bit_iterator<std::uint8_t>::begin_for(value), bit_iterator<std::uint8_t>::end_for(value), array.begin());
+
+		return !array[0] && array[1] && !array[2] && !array[3] && !array[4] && array[5] && !array[6] && array[7];
+	}
+
+	constexpr bool test4() {
+		constexpr std::uint8_t value = 0b1010'0010;
+		std::array<bool, 8> array;
+
+		auto const iterable = make_bit_iterator(value);
+
+		std::copy(iterable.begin(), iterable.end(), array.begin());
+
+		return !array[0] && array[1] && !array[2] && !array[3] && !array[4] && array[5] && !array[6] && array[7];
+	}
+
+	constexpr bool test5() {
+		constexpr std::uint8_t value = 0b10100010;
+		std::array<bool, 8> array;
+
+		auto const iterable = make_bit_iterator(value).reverse();
+
+		std::copy(iterable.begin(), iterable.end(), array.begin());
+
+		return array[0] && !array[1];
+	}
+
+	constexpr bool test6() {
+		constexpr std::uint8_t value = 0b1010'0010;
+		std::array<bool, 8> array;
+
+		auto const [begin, end] = make_bit_iterator(value);
+
+		std::copy(begin, end, array.begin());
+
+		return !array[0] && array[1] && !array[2] && !array[3] && !array[4] && array[5] && !array[6] && array[7];
+	}
+
+	static_assert(test1());
+	static_assert(test2());
+	static_assert(test3());
+	static_assert(test4());
+	static_assert(test5());
+	static_assert(test6());
+
+}
+
+
