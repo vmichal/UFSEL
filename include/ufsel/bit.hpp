@@ -93,6 +93,23 @@ namespace ufsel::bit {
 		return clear_by_mask(value, (1 << args)...);
 	}
 
+	/*Performs bitwise disjunction of subsequent arguments (bitmasks), negates
+	the result and bitwise ands it to the first argument (e.g. a register value).*/
+	template<typename T, typename ...Args>
+	constexpr T toggle_by_mask(T value, Args... args) {
+		static_assert(impl::is_sensible_integral<T>::value);
+		static_assert((impl::is_sensible_integral<Args>::value && ...));
+		static_assert(sizeof...(Args), "You must specify at least some bit.");
+
+		return value ^ (... | args);
+	}
+
+	//Clears bits of 'value' with indices specified by subsequent arguments
+	template<typename T, typename ...Args>
+	constexpr T toggle_by_index(T value, Args... args) {
+		return toggle_by_mask(value, (1 << args)...);
+	}
+
 	//Clears bits of 'value' using 'mask' and overwrites them with 'new_value'.
 	//Both mask and new_value are shifted by specified number of bits
 	template<typename T, typename U>
@@ -407,12 +424,22 @@ namespace ufsel::bit::tests {
 		return ::ufsel::bit::modify(0xb16'b00b5, 0xf, 0xa, 24) == 0xba6'b00b5;
 	}
 
+	constexpr bool test13() {
+		return ::ufsel::bit::toggle_by_index(0xb16'b00b5, 23,11,10,8) == 0xb1e'b0db5;
+	}
+
+	constexpr bool test14() {
+		return ::ufsel::bit::toggle_by_mask(0xde5d'bee5, 10, 0xf << 20) == 0xdead'beef;
+	}
+
 	static_assert(test7());
 	static_assert(test8());
 	static_assert(test9());
 	static_assert(test10());
 	static_assert(test11());
 	static_assert(test12());
+	static_assert(test13());
+	static_assert(test14());
 }
 
 
