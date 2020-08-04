@@ -22,14 +22,47 @@
 #include <utility>
 #include <cstdint>
 
+#if !defined(UFSEL_CONFIGURATION_FILE)
+#pragma message "You did not supply configuration file to UFSEL. Using default configuration."
+
+namespace ufsel::bit {
+	using machine_word = std::uint32_t;
+}
+
+#else
+#include UFSEL_CONFIGURATION_FILE
+#endif
 
 namespace ufsel::bit {
 
 	namespace impl {
 		template<typename T>
 		struct is_sensible_integral : public std::bool_constant<std::is_integral_v<T> && not std::is_same_v<T, bool>> { };
-
 	}
+
+	//Returns an integer of type T with specified bits set. Bits are selected by their index (lsb has index 0)
+	template<typename T = machine_word, typename ...Args>
+	constexpr T bits_by_index(Args ... indices) {
+		static_assert(impl::is_sensible_integral<T>::value);
+		static_assert((impl::is_sensible_integral<Args>::value && ...));
+		return ((T{ 1 } << indices) | ...);
+	}
+
+	//Returns an integer of type T with single bit with given index set
+	template<typename T = machine_word>
+	constexpr T bit(int index) {
+		static_assert(impl::is_sensible_integral<T>::value);
+		return bits_by_index<T>(index);
+	}
+
+	template<typename T = machine_word>
+	constexpr T bitmask_of_width(int width) {
+		//We cannot use plain (1 << width) - 1, because shift by the width of type is undefined
+		//Shift by zero is well defined. See standard 7.6.7 [expr.shift]
+		return ((T{ 1 } << (width - 1)) - 1) << 1 | 1;
+	}
+
+
 
 	//Returns reference to memory location with given address interpreted as type T
 	template<typename T = std::uint32_t>
@@ -119,6 +152,90 @@ namespace ufsel::bit {
 		return (value & ~(mask << shift)) | (new_value << shift);
 	}
 
+	struct slice {
+		int start, length;
+
+
+		constexpr slice(int higher, int lower)
+			: start{ lower }, length{ higher - lower + 1 } {}
+
+	};
+
+	namespace impl {
+
+		template<typename T>
+		struct bit_proxy {
+			static_assert(impl::is_sensible_integral<T>::value, "Oh come on, gimme something sensible.");
+			T& value_;
+			int const start_, length_;
+
+			constexpr operator T() const {
+				return (value_ >> start_) & bitmask_of_width<T>(length_);
+			}
+
+
+		};
+
+		template<typename T>
+		struct mutable_bit_proxy : public bit_proxy<T> {
+
+			constexpr mutable_bit_proxy& operator=(T rhs) {
+				auto const mask = bitmask_of_width<T>(this->length_);
+				this->value_ = modify(this->value_, mask, static_cast<T>(rhs & mask), this->start_);
+				return *this;
+			}
+
+			constexpr mutable_bit_proxy& operator=(bit_proxy<T> const& rhs) {
+				return *this = static_cast<T>(rhs);
+			}
+			constexpr mutable_bit_proxy& operator=(mutable_bit_proxy<T> const& rhs) {
+				return *this = static_cast<T>(rhs);
+			}
+
+		};
+	}
+
+	template<bool use_reference, typename T = machine_word>
+	struct sliceable {
+		using type = std::conditional_t<use_reference, std::reference_wrapper<T>, T>;
+
+		type value_;
+
+		constexpr sliceable(T& val) : value_{ val } {}
+
+		[[nodiscard]] constexpr impl::bit_proxy<T> operator[](slice slice) const {
+			return { value_, slice.start, slice.length };
+		}
+
+		[[nodiscard]] constexpr impl::mutable_bit_proxy<T> operator[](slice slice) {
+			return { value_, slice.start, slice.length };
+		}
+
+		[[nodiscard]] constexpr auto operator[](int index) const {
+			return this->operator[](slice{ index, index });
+		}
+
+		[[nodiscard]] constexpr auto operator[](int index) {
+			return this->operator[](slice{ index, index });
+		}
+
+		[[nodiscard]] constexpr T value() const {
+			return value_;
+		}
+
+		[[nodiscard]] constexpr operator T() const {
+			return value();
+		}
+
+		constexpr sliceable& operator=(T rhs) {
+			value_ = rhs;
+		}
+	};
+
+	template<typename T>
+	using sliceable_value = sliceable<false, T>;
+	template<typename T>
+	using sliceable_reference = sliceable<true, T>;
 
 
 	inline namespace iterators {
@@ -425,7 +542,7 @@ namespace ufsel::bit::tests {
 	}
 
 	constexpr bool test13() {
-		return ::ufsel::bit::toggle_by_index(0xb16'b00b5, 23,11,10,8) == 0xb1e'b0db5;
+		return ::ufsel::bit::toggle_by_index(0xb16'b00b5, 23, 11, 10, 8) == 0xb1e'b0db5;
 	}
 
 	constexpr bool test14() {
@@ -440,6 +557,76 @@ namespace ufsel::bit::tests {
 	static_assert(test12());
 	static_assert(test13());
 	static_assert(test14());
-}
+
+	constexpr bool test15() {
+
+		constexpr unsigned value = 0xcafe'babe;
+		return ::ufsel::bit::sliceable_value{ value } [ufsel::bit::slice{ 31,20 }] == 0xcaf;
+	}
+
+	constexpr bool test16() {
+		unsigned value = 0;
+		::ufsel::bit::sliceable_reference{ value } [ufsel::bit::slice{ 7,1 }] = 127;
+		return value == 254;
+	}
+
+	constexpr bool test17() {
+		std::uint16_t val = 0;
+		::ufsel::bit::sliceable_value s{ val };
+		s[ufsel::bit::slice{ 1,0 }] = 0xf;
+		return s == 3;
+	}
+
+	constexpr bool test18() {
+		std::int64_t i = -1;
+		::ufsel::bit::sliceable_reference ref{ i };
+		ref[63] = 0;
+		return i == std::numeric_limits<decltype(i)>::max();
+	}
+
+	constexpr bool test19() {
+		std::uint64_t j = 0x12'34'56'78'00'00'00'00;
+		using namespace ::ufsel::bit;
+		sliceable_value val{ j };
+
+		val[slice{ 15,8 }] = val[slice{ 47, 40 }];
+		return val.value() == 0x12'34'56'78'00'00'56'00;
+	}
+
+	constexpr bool test20() {
+		unsigned char c = 0;
+		using namespace ::ufsel::bit;
+
+		sliceable_reference r{ c };
+
+		r[slice{ 6,4 }] = 0b1111;
+		r[slice{ 7,6 }] = 10;
+
+		return c == 0b1011'0000;
+	}
+
+	constexpr bool test21() {
+		unsigned short s = 15;
+		using namespace ::ufsel::bit;
+
+		sliceable_value r{ s };
+
+		r[slice{ 3,0 }] = 0xd;
+		r[slice{ 1,0 }] = 18;
+
+		return r == 0xe;
+	}
+
+
+
+	static_assert(test15());
+	static_assert(test16());
+	static_assert(test17());
+	static_assert(test18());
+	static_assert(test19());
+	static_assert(test20());
+	static_assert(test21());
+
+} //end namespace ufsel::bit::tests
 
 
