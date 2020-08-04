@@ -19,27 +19,90 @@
 #include <type_traits>
 #include <limits>
 #include <iterator>
-#if __cpp_lib_bitops
-#include <bit>
-#endif
+#include <utility>
+#include <cstdint>
 
 
 namespace ufsel::bit {
 
 	namespace impl {
 		template<typename T>
-		constexpr int countr_zero(T value) {
-#ifdef __cpp_lib_bitops
-			return std::countr_zero(value);
-#else
+		struct is_sensible_integral : public std::bool_constant<std::is_integral_v<T> && not std::is_same_v<T, bool>> { };
 
-			for (int i = 0; value; ++i, value >>= 1)
-				if (value & 1)
-					return i;
-			return std::numeric_limits<std::make_unsigned_t<T>>::digits;
-#endif
-		}
 	}
+
+	//Returns reference to memory location with given address interpreted as type T
+	template<typename T = std::uint32_t>
+	volatile T& access_register(std::uintptr_t reg) {
+		return *reinterpret_cast<T volatile*>(reg);
+	}
+
+	//Returns reference to given memory location interpreted as type T
+	template<typename T = std::uint32_t>
+	volatile T& access_register(void volatile* reg) {
+		return *static_cast<T volatile*>(reg);
+	}
+
+	// Returns bitwise conjunction of 'value' and subsequent arguments.
+	template<typename T, typename ...Args>
+	constexpr T get_by_mask(T value, Args ... args) {
+		static_assert(impl::is_sensible_integral<T>::value);
+		static_assert((impl::is_sensible_integral<Args>::value && ...));
+		static_assert(sizeof...(Args), "You must specify at least some bit.");
+
+		return value & (args | ...);
+	}
+
+	// Returns bitwise conjunction of 'value' and bits with indices specified by subsequent arguments.
+	template<typename T, typename ...Args>
+	constexpr T get_by_index(T value, Args ... args) {
+		return get_by_mask(value, (1 << args)...);
+	}
+
+	/*Returns bitwise disjunction of first argument (e.g. register value)
+	and all subsequent arguments identifying separate bits or bitfields.*/
+	template<typename T, typename ...Args>
+	constexpr T set_by_mask(T value, Args ... args) {
+		static_assert(impl::is_sensible_integral<T>::value);
+		static_assert((impl::is_sensible_integral<Args>::value && ...));
+		static_assert(sizeof...(Args), "You must specify at least some bit.");
+
+		return (value | ... | args);
+	}
+
+	//Sets bits of 'value' with indices specified by subsequent arguments and returns the result
+	template<typename T, typename ...Args>
+	constexpr T set_by_index(T value, Args ... args) {
+		return set_by_mask(value, (1 << args)...);
+	}
+
+	/*Performs bitwise disjunction of subsequent arguments (bitmasks), negates
+	the result and bitwise ands it to the first argument (e.g. a register value).*/
+	template<typename T, typename ...Args>
+	constexpr T clear_by_mask(T value, Args... args) {
+		static_assert(impl::is_sensible_integral<T>::value);
+		static_assert((impl::is_sensible_integral<Args>::value && ...));
+		static_assert(sizeof...(Args), "You must specify at least some bit.");
+
+		return value & ~(... | args);
+	}
+
+	//Clears bits of 'value' with indices specified by subsequent arguments
+	template<typename T, typename ...Args>
+	constexpr T clear_by_index(T value, Args... args) {
+		return clear_by_mask(value, (1 << args)...);
+	}
+
+	//Clears bits of 'value' using 'mask' and overwrites them with 'new_value'.
+	//Both mask and new_value are shifted by specified number of bits
+	template<typename T, typename U>
+	constexpr T modify(T value, U mask, U new_value, int shift = 0) {
+		static_assert(impl::is_sensible_integral<T>::value);
+
+		return (value & ~(mask << shift)) | (new_value << shift);
+	}
+
+
 
 	inline namespace iterators {
 
@@ -318,6 +381,38 @@ namespace ufsel::bit::tests {
 	static_assert(test5());
 	static_assert(test6());
 
+	//TODO move tests of bit operations into separate file
+
+	constexpr bool test7() {
+		return ::ufsel::bit::set_by_index(0, 17, 16, 4, 2, 1, 3, 0, 8, 10) == 0b11'0000'0101'0001'1111;
+	}
+
+	constexpr bool test8() {
+		return ::ufsel::bit::set_by_mask(0, 1 << 31, 1 << 27, 3 << 7) == 0x88'00'01'80;
+	}
+
+	constexpr bool test9() {
+		return ::ufsel::bit::get_by_mask(0xcafe'babe, 0xff, 0xff << 16) == 0x00fe'00be;
+	}
+
+	constexpr bool test10() {
+		return ::ufsel::bit::modify(0xcafe'babe, 0xff, 0xa5, 16) == 0xcaa5'babe;
+	}
+
+	constexpr bool test11() {
+		return ::ufsel::bit::clear_by_index(0xb16'b00b5, 21) == 0xb14'b00b5;
+	}
+
+	constexpr bool test12() {
+		return ::ufsel::bit::modify(0xb16'b00b5, 0xf, 0xa, 24) == 0xba6'b00b5;
+	}
+
+	static_assert(test7());
+	static_assert(test8());
+	static_assert(test9());
+	static_assert(test10());
+	static_assert(test11());
+	static_assert(test12());
 }
 
 
