@@ -54,7 +54,10 @@ namespace ::ufsel::bit. These types inform the library e.g. about the native wor
  ### Bitwise operations:
 Majority of following functions is symmetrical - they operate on bits using either their bitmasks or their indices 
 (with the least significant bit having index zero). Functions expecting indices (e.g. 0 thourgh 31 for 32bit int) have name followed by suffix `by_index`.
-Functions expecting bitmask arguments (e.g. 0x8'00) have name with suffix `by_mask`. 
+Functions expecting bitmask arguments (e.g. 0x8'00) have name with suffix `by_mask`.
+
+Most of the functions have two overloads. One is a pure function, which performs only reads its arguments and returns result.
+The other takes `std::reference_wrapper` as the first argument and performs modification in place (result is written right back to the source memory location).
 
 Except for the following functions: `bit`, `modify` `access_register`, all functions use one of listed suffixes, 
 hence this documentation will cut off suffix of their name and only use its meaningful part.
