@@ -65,7 +65,7 @@ hence this documentation will cut off suffix of their name and only use its mean
 - Bitmask generation functions: `bit`, `bits`, `bitmask_of_width`, `bitmask_between`
 - Raw memory access: `access_register`
 - Bitwise operations: `get`, `set`, `clear`, `toggle`
-- Bitfield modification: `modify`
+- Bitfield modification and querying: `modify`, `all_set`, `all_cleared`
 
 Please referer to `include/ufsel/bit.hpp` for documentation of individual functions.
 

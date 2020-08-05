@@ -62,7 +62,7 @@ namespace ufsel::bit {
 	constexpr T bits_by_index(Args ... indices) {
 		static_assert(impl::is_sensible_integral<T>::value);
 		static_assert((impl::is_sensible_integral<Args>::value && ...));
-		return bits_by_mask<T>((T{1} << indices)...);
+		return bits_by_mask<T>((T{ 1 } << indices)...);
 	}
 
 	//Returns an integer of type T with single bit with given index set
@@ -113,6 +113,39 @@ namespace ufsel::bit {
 	template<typename T, typename ...Args>
 	constexpr T get_by_index(T value, Args ... args) {
 		return get_by_mask(value, (1 << args)...);
+	}
+
+	//Returns true iff all bits specified by bitmasks are set in value
+	template<typename T, typename ...Args>
+	constexpr bool all_set_by_mask(T value, Args ...bitmask) {
+		static_assert(impl::is_sensible_integral<T>::value);
+		static_assert((impl::is_sensible_integral<Args>::value && ...));
+		static_assert(sizeof...(Args), "You must specify at least some bit.");
+
+		auto const mask = (bitmask | ...);
+		return (value & mask) == mask;
+	}
+
+	//Returns true iff all bits specified by indices are set in value
+	template<typename T, typename ...Args>
+	constexpr bool all_set_by_index(T value, Args... indices) {
+		return all_set_by_mask(value, (1 << indices)...);
+	}
+
+	//Returns true iff all bits specified by indices are cleared in value
+	template<typename T, typename ...Args>
+	constexpr bool all_cleared_by_mask(T value, Args ...bitmask) {
+		static_assert(impl::is_sensible_integral<T>::value);
+		static_assert((impl::is_sensible_integral<Args>::value && ...));
+		static_assert(sizeof...(Args), "You must specify at least some bit.");
+
+		return get_by_mask(value, bitmask...) == 0;
+	}
+
+	//Returns true iff all bits specified by bitmasks cleared in value
+	template<typename T, typename ...Args>
+	constexpr bool all_cleared_by_index(T value, Args... indices) {
+		return all_cleared_by_mask(value, (1 << indices)...);
 	}
 
 	/*Returns bitwise disjunction of first argument (e.g. register value)
@@ -625,8 +658,8 @@ namespace ufsel::bit {
 			return impl::PipeIterable<true, T>(value);
 		}
 
-		/* Modifies the mode of iteration. 
-		Supplying one_t or zero_t chooses which bits are selected by the iterator. 
+		/* Modifies the mode of iteration.
+		Supplying one_t or zero_t chooses which bits are selected by the iterator.
 		Supplying indices_t or bitmask_t chooses whether index or bitmask of given bit is returned.*/
 		template<typename T, typename Level, typename RetVal, typename NewStuff, bool use_reference>
 		constexpr auto operator|(impl::PipeIterable<use_reference, T, Level, RetVal> const& lhs, NewStuff const& rhs) {
