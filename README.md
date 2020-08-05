@@ -34,8 +34,8 @@ namespace ::ufsel::bit. These types inform the library e.g. about the native wor
  - QueryRepositoryState
  - BitOperations
 
- QueryRepositoryState
- --------------------
+ # QueryRepositoryState
+
  Modifies the build process to issue a call to git rev-parse during compilation to retrieve the SHA1 hash of HEAD.
  Eight leading characters from this sha are then given to the compiler as `-DUFSEL_GIT_COMMIT_HASH=wwxxyyzz`.
  
@@ -46,11 +46,10 @@ namespace ::ufsel::bit. These types inform the library e.g. about the native wor
  the current repository state inside the namespace `ufsel::git`. 
  You will be looking for functions `commit_hash` and `has_dirty_working_tree`.
 
- BitOperations
- -------------
+ # BitOperations
  Header only library implementing many commonly used bitwise operations using variadic function templates wrapped by `namespace ufsel::bit`.
 
- Bitwise operations:
+ ## Bitwise operations:
 	Most of these functions are symmetrical - they operate on bits using their bitmasks as well as their indices 
 	(with the least significant bit having index zero). Functions expecting indices (0 thourgh 31 for 4B int) use the `by_index` suffix.
 	Functions expecting bitmasks (like 0x8'00) have name with suffix `by_mask`. 
@@ -65,7 +64,7 @@ namespace ::ufsel::bit. These types inform the library e.g. about the native wor
 
 	Please referer to `include/ufsel/bit.hpp` for documentation of individual functions.
 
-Slicing integers into bitfields:
+ ## Slicing integers into bitfields:
 	Objects af type `sliceable` wrap an integral value and expose operator[] that returns proxy classes.
 	Classes `bit_proxy` and `mutabke_bit_proxy` facilitate read access to contiguous subsequences of bits within the stored value,
 	objects of type `mutable_bit_proxy` are also assignable. 
@@ -81,7 +80,7 @@ Slicing integers into bitfields:
 	or an object of type `slice`, whose constructor takes two bit indices - the higher and the lower end of desired bitfield (inclusive).
 	Example: expression `sliceable{unsigned_value}[slice{15:8}] = 0x123;` writes `0x23` to byte 1 of `unsigned_value`. No other bits are modified.
 	
-Bitwise iteration:
+ ## Bitwise iteration:
 	TODO fill
 
 
