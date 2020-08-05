@@ -129,7 +129,7 @@ namespace ufsel::bit {
 	//Mutates first argument INPLACE, sets all bitmasks specified by second and subsequent arguments
 	template<typename T, typename ...Args>
 	constexpr void set_by_mask(std::reference_wrapper<T> value, Args ... args) {
-		value = set_by_mask(value.get(), args...);
+		value.get() = set_by_mask(value.get(), args...);
 	}
 
 
@@ -142,7 +142,7 @@ namespace ufsel::bit {
 	//Sets bits of 'value' INPLACE with indices specified by subsequent arguments
 	template<typename T, typename ...Args>
 	constexpr void set_by_index(std::reference_wrapper<T> value, Args ... args) {
-		value = get_by_index(value.get(), args...);
+		value.get() = get_by_index(value.get(), args...);
 	}
 
 	/*Performs bitwise disjunction of subsequent arguments (bitmasks), negates
@@ -159,7 +159,7 @@ namespace ufsel::bit {
 	// Clears bits of value matching given bitmasks. Operation is performed INPLACE
 	template<typename T, typename ...Args>
 	constexpr void clear_by_mask(std::reference_wrapper<T> value, Args... args) {
-		value = clear_by_mask(value.get(), args...);
+		value.get() = clear_by_mask(value.get(), args...);
 	}
 
 	//Clears bits of 'value' with indices specified by subsequent arguments
@@ -171,7 +171,7 @@ namespace ufsel::bit {
 	//Clears bits of 'value' with indices specified by subsequent arguments INPLACE
 	template<typename T, typename ...Args>
 	constexpr void clear_by_index(std::reference_wrapper<T> value, Args... args) {
-		value = clear_by_index(value.get(), args...);
+		value.get() = clear_by_index(value.get(), args...);
 	}
 
 	/*Performs bitwise disjunction of subsequent arguments (bitmasks), negates
@@ -189,7 +189,7 @@ namespace ufsel::bit {
 	the result and bitwise ands it to the first argument (e.g. a register value) INPLACE.*/
 	template<typename T, typename ...Args>
 	constexpr void toggle_by_mask(std::reference_wrapper<T> value, Args... args) {
-		value = toggle_by_mask(value.get(), args...);
+		value.get() = toggle_by_mask(value.get(), args...);
 	}
 
 	//Toggles bits of 'value' with indices specified by subsequent arguments
@@ -201,7 +201,7 @@ namespace ufsel::bit {
 	//Toggles bits of 'value' with indices specified by subsequent arguments INPLACE
 	template<typename T, typename ...Args>
 	constexpr void toggle_by_index(std::reference_wrapper<T> value, Args... args) {
-		value = toggle_by_index(value.get(), args...);
+		value.get() = toggle_by_index(value.get(), args...);
 	}
 
 	//Clears bits of 'value' using 'mask' and overwrites them with 'new_value'.
@@ -217,7 +217,7 @@ namespace ufsel::bit {
 	//Both mask and new_value are shifted by specified number of bits
 	template<typename T, typename U>
 	constexpr void modify(std::reference_wrapper<T> value, U mask, U new_value, int shift = 0) {
-		value = modify(value.get(), mask, new_value, shift);
+		value.get() = modify(value.get(), mask, new_value, shift);
 	}
 
 	/*Type used to slice integers into bitfields of custom length and position
