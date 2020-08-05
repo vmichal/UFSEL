@@ -48,12 +48,20 @@ namespace ufsel::bit {
 		struct is_sensible_integral : public std::bool_constant<std::is_integral_v<T> && not std::is_same_v<T, bool>> { };
 	}
 
+	//Returns an integer of type T with specified bits set. Arguments are simply ORed together
+	template<typename T = machine_word, typename ...Args>
+	constexpr T bits_by_mask(Args ... indices) {
+		static_assert(impl::is_sensible_integral<T>::value);
+		static_assert((impl::is_sensible_integral<Args>::value && ...));
+		return (indices | ...); //Pretty basic, but I really want to have the API symmetric (both by_mask and by_index functions)
+	}
+
 	//Returns an integer of type T with specified bits set. Bits are selected by their index (lsb has index 0)
 	template<typename T = machine_word, typename ...Args>
 	constexpr T bits_by_index(Args ... indices) {
 		static_assert(impl::is_sensible_integral<T>::value);
 		static_assert((impl::is_sensible_integral<Args>::value && ...));
-		return ((T{ 1 } << indices) | ...);
+		return bits_by_mask<T>((T{1} << indices)...);
 	}
 
 	//Returns an integer of type T with single bit with given index set
@@ -74,10 +82,8 @@ namespace ufsel::bit {
 	//Returns object of type T with only bits from range [higher:lower] (inclusive) set, others cleared
 	template<typename T = machine_word>
 	constexpr T bitmask_between(int higher, int lower) {
-		if (lower != 0)
-			return bitmask_of_width(higher) ^ bitmask_of_width(lower);
-		else
-			return bitmask_of_width(higher);
+		int const length = higher - lower + 1;
+		return bitmask_of_width<T>(length) << lower;
 	}
 
 	//Returns reference to memory location with given address interpreted as type T
