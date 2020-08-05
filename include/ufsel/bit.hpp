@@ -54,7 +54,7 @@ namespace ufsel::bit {
 	constexpr T bits_by_mask(Args ... indices) {
 		static_assert(impl::is_sensible_integral<T>::value);
 		static_assert((impl::is_sensible_integral<Args>::value && ...));
-		return (T{indices} | ...); //Pretty basic, but I really want to have the API symmetric (both by_mask and by_index functions)
+		return static_cast<T>((indices | ...)); //Pretty basic, but I really want to have the API symmetric (both by_mask and by_index functions)
 	}
 
 	//Returns an integer of type T with specified bits set. Bits are selected by their index (lsb has index 0)
