@@ -321,7 +321,7 @@ namespace ufsel::bit {
 
 			static constexpr int bit_count = std::numeric_limits<std::make_unsigned_t<value_type>>::digits;
 
-			using argument_type = sliceable<use_reference, T>::storage_type;
+			using argument_type = typename sliceable<use_reference, T>::storage_type;
 		private:
 			sliceable<use_reference, T> value_;
 			difference_type index_;
@@ -548,7 +548,7 @@ namespace ufsel::bit {
 
 			//Metaclass propagating though the chain of pipe operators 
 			//Exposes begin and end iterators to given value. Type of iterators is selected based on user's wish
-			template<bool use_reference, typename T, typename Level = one_t, typename RetVal = indices_t)>
+			template<bool use_reference, typename T, typename Level = one_t, typename RetVal = indices_t>
 			struct PipeIterable : IteratorChoice<T, Level, RetVal, use_reference> {
 				using typename IteratorChoice<T, Level, RetVal, use_reference>::Iter;
 				using storage_type = std::conditional_t<use_reference, std::reference_wrapper<T>, T>;
