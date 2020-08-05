@@ -342,7 +342,7 @@ namespace ufsel::bit {
 	sliceable_value(T)->sliceable_value<T>;
 
 	template<typename T>
-	sliceable_reference(T)->sliceable_reference<T>;
+	sliceable_reference(T&)->sliceable_reference<T>;
 
 	inline namespace iterators {
 
