@@ -22,14 +22,23 @@
 #include <utility>
 #include <cstdint>
 
+/* 
+ * Library configuration
+ *
+ * If you don't provide any file via the UFSEL_CONFIGURATION_FILE macro, library falls back to default values.
+ * 
+ */
 #if !defined(UFSEL_CONFIGURATION_FILE)
 #pragma message "You did not supply configuration file to UFSEL. Using default configuration."
 
 namespace ufsel::bit {
+	//Default width used for bit operations
 	using machine_word = std::uint32_t;
 }
 
 #else
+//This line includes your configuration file.
+//It must contain namespace ::ufsel::bit wrapping all types and constants required by this library (listed above)
 #include UFSEL_CONFIGURATION_FILE
 #endif
 
@@ -55,6 +64,7 @@ namespace ufsel::bit {
 		return bits_by_index<T>(index);
 	}
 
+	//Returns object of type T with lower 'width' bits set and the rest cleared
 	template<typename T = machine_word>
 	constexpr T bitmask_of_width(int width) {
 		//We cannot use plain (1 << width) - 1, because shift by the width of type is undefined
@@ -62,17 +72,24 @@ namespace ufsel::bit {
 		return ((T{ 1 } << (width - 1)) - 1) << 1 | 1;
 	}
 
-
+	//Returns object of type T with only bits from range [higher:lower] (inclusive) set, others cleared
+	template<typename T = machine_word>
+	constexpr T bitmask_between(int higher, int lower) {
+		if (lower != 0)
+			return bitmask_of_width(higher) ^ bitmask_of_width(lower);
+		else
+			return bitmask_of_width(higher);
+	}
 
 	//Returns reference to memory location with given address interpreted as type T
-	template<typename T = std::uint32_t>
-	volatile T& access_register(std::uintptr_t reg) {
+	template<typename T = machine_word>
+	inline volatile T& access_register(std::uintptr_t reg) {
 		return *reinterpret_cast<T volatile*>(reg);
 	}
 
 	//Returns reference to given memory location interpreted as type T
-	template<typename T = std::uint32_t>
-	volatile T& access_register(void volatile* reg) {
+	template<typename T = machine_word>
+	inline volatile T& access_register(void volatile* reg) {
 		return *static_cast<T volatile*>(reg);
 	}
 
@@ -155,10 +172,7 @@ namespace ufsel::bit {
 	struct slice {
 		int start, length;
 
-
-		constexpr slice(int higher, int lower)
-			: start{ lower }, length{ higher - lower + 1 } {}
-
+		constexpr slice(int higher, int lower) : start{ lower }, length{ higher - lower + 1 } {}
 	};
 
 	namespace impl {
@@ -166,18 +180,23 @@ namespace ufsel::bit {
 		template<typename T>
 		struct bit_proxy {
 			static_assert(impl::is_sensible_integral<T>::value, "Oh come on, gimme something sensible.");
+			T const& value_;
+			int const start_, length_;
+
+			constexpr operator T() const {
+				return (value_ >> start_) & bitmask_of_width<T>(length_);
+			}
+		};
+
+		template<typename T>
+		struct mutable_bit_proxy {
+			static_assert(impl::is_sensible_integral<T>::value, "Oh come on, gimme something sensible.");
 			T& value_;
 			int const start_, length_;
 
 			constexpr operator T() const {
 				return (value_ >> start_) & bitmask_of_width<T>(length_);
 			}
-
-
-		};
-
-		template<typename T>
-		struct mutable_bit_proxy : public bit_proxy<T> {
 
 			constexpr mutable_bit_proxy& operator=(T rhs) {
 				auto const mask = bitmask_of_width<T>(this->length_);
@@ -191,24 +210,24 @@ namespace ufsel::bit {
 			constexpr mutable_bit_proxy& operator=(mutable_bit_proxy<T> const& rhs) {
 				return *this = static_cast<T>(rhs);
 			}
-
 		};
 	}
 
 	template<bool use_reference, typename T = machine_word>
 	struct sliceable {
-		using type = std::conditional_t<use_reference, std::reference_wrapper<T>, T>;
+		static_assert(impl::is_sensible_integral<T>::value, "Oh come on, gimme something sensible.");
+		using storage_type = std::conditional_t<use_reference, std::reference_wrapper<T>, T>;
 
-		type value_;
+		storage_type value_;
 
-		constexpr sliceable(T& val) : value_{ val } {}
+		constexpr sliceable(storage_type val) : value_{ val } {}
 
 		[[nodiscard]] constexpr impl::bit_proxy<T> operator[](slice slice) const {
-			return { value_, slice.start, slice.length };
+			return impl::bit_proxy<T>{ value_, slice.start, slice.length };
 		}
 
 		[[nodiscard]] constexpr impl::mutable_bit_proxy<T> operator[](slice slice) {
-			return { value_, slice.start, slice.length };
+			return impl::mutable_bit_proxy<T>{ value_, slice.start, slice.length };
 		}
 
 		[[nodiscard]] constexpr auto operator[](int index) const {
@@ -226,17 +245,25 @@ namespace ufsel::bit {
 		[[nodiscard]] constexpr operator T() const {
 			return value();
 		}
-
-		constexpr sliceable& operator=(T rhs) {
-			value_ = rhs;
-		}
 	};
 
 	template<typename T>
-	using sliceable_value = sliceable<false, T>;
-	template<typename T>
-	using sliceable_reference = sliceable<true, T>;
+	struct sliceable_value : public sliceable<false, T> {
+		using base = sliceable<false, T>;
+		using base::base;
+	};
 
+	template<typename T>
+	struct sliceable_reference : public sliceable<true, T> {
+		using base = sliceable<true, T>;
+		using base::base;
+	};
+
+	template<typename T>
+	sliceable_value(T)->sliceable_value<T>;
+
+	template<typename T>
+	sliceable_reference(T)->sliceable_reference<T>;
 
 	inline namespace iterators {
 
@@ -246,7 +273,7 @@ namespace ufsel::bit {
 		Current index is retrievable.
 		Suitable for use with std::reverse_iterator if iteration from msb to lsb is desired.
 		Useable by all standard algorithms with iterator based API.*/
-		template<typename T>
+		template<typename T, bool use_reference = false>
 		struct bit_iterator {
 			static_assert(std::is_integral_v<T> && not std::is_same_v<T, bool>);
 
@@ -258,18 +285,19 @@ namespace ufsel::bit {
 
 			static constexpr int bit_count = std::numeric_limits<std::make_unsigned_t<value_type>>::digits;
 
+			using argument_type = sliceable<use_reference, T>::storage_type;
 		private:
-			value_type const value_ = 0;
-			difference_type index_ = 0;
+			sliceable<use_reference, T> value_;
+			difference_type index_;
 
-			constexpr bit_iterator(T value, difference_type index) : value_{ value }, index_{ index } {}
+			constexpr bit_iterator(argument_type value, difference_type index) : value_{ value }, index_{ index } {}
 
 		public:
-			[[nodiscard]] constexpr static bit_iterator begin_for(T value) {
+			[[nodiscard]] constexpr static bit_iterator begin_for(argument_type value) {
 				return bit_iterator{ value, 0 };
 			}
 
-			[[nodiscard]] constexpr static bit_iterator end_for(T value) {
+			[[nodiscard]] constexpr static bit_iterator end_for(argument_type value) {
 				return bit_iterator{ value, bit_count };
 			}
 
@@ -300,9 +328,11 @@ namespace ufsel::bit {
 			[[nodiscard]] constexpr difference_type operator-(bit_iterator const& rhs) const { return index_ - rhs.index_; }
 
 			//Dereference
-			[[nodiscard]] constexpr value_type operator*() const { return value_ & (value_type{ 1 } << index_); }
-			[[nodiscard]] constexpr value_type operator[](difference_type n) const { return value_ & (value_type{ 1 } << (index_ + n)); }
+			[[nodiscard]] constexpr auto operator*() const { return value_.value() & (T{ 1 } << index_); }
+			[[nodiscard]] constexpr auto operator*() { return value_.value() & (T{ 1 } << index_); }
 
+			[[nodiscard]] constexpr auto operator[](difference_type n) const { return *(*this + n); } //TODo decide, what to do here (return bits/bitmasks etc)
+			[[nodiscard]] constexpr auto operator[](difference_type n) { return  *(*this + n); }
 		};
 
 		/* Iterator type supporting iteration over separate bits using a range based for loop.
@@ -316,7 +346,7 @@ namespace ufsel::bit {
 		for (int i : bitmask_iterator<int, 1>{0b1010'0101})
 			//do something with i
 		In this example, i goes through values 1, 4, 32 and 128 in this order. */
-		template<typename T, int level>
+		template<typename T, int level = 1, bool use_reference = false>
 		struct bitmask_iterator {
 			static_assert(level == 1 || level == 0, "Level has to have a sensible value. If you find a bit with value 2, call me pls.");
 
@@ -326,20 +356,20 @@ namespace ufsel::bit {
 			using reference = value_type;
 			using iterator_category = std::bidirectional_iterator_tag;
 
-		public:
-			bit_iterator<T> iter_;
+			using underlying = bit_iterator<T, use_reference>;
 
-		public:
+			underlying iter_;
+
 			[[nodiscard]] constexpr static auto begin_for(T value) {
-				return bitmask_iterator{ bit_iterator<T>::begin_for(value) };
+				return bitmask_iterator{ underlying::begin_for(value) };
 			}
 
 			[[nodiscard]] constexpr static auto end_for(T value) {
-				return bitmask_iterator{ bit_iterator<T>::end_for(value) };
+				return bitmask_iterator{ underlying::end_for(value) };
 			}
 
 			constexpr auto& operator++() {
-				for (++iter_; iter_.index() < bit_iterator<T>::bit_count; ++iter_)
+				for (++iter_; iter_.index() < underlying::bit_count; ++iter_)
 					if (bool(level == 1) == bool(*iter_))
 						return *this;
 				return *this;
@@ -363,10 +393,10 @@ namespace ufsel::bit {
 
 		/* Iterator over separate bits of given value.
 		Similar to bitmask_iterator, but operator* returns index (e.g. 0 through 31 for 4 Byte integer) of current bit. */
-		template<typename T, int level>
-		struct index_iterator : public bitmask_iterator<T, level> {
+		template<typename T, int level = 1, bool use_reference = false>
+		struct index_iterator : public bitmask_iterator<T, level, use_reference> {
 
-			using base = bitmask_iterator<T, level>;
+			using base = bitmask_iterator<T, level, use_reference>;
 			using typename base::difference_type;
 			using typename base::value_type;
 			using typename base::reference;
@@ -394,7 +424,7 @@ namespace ufsel::bit {
 		Direction of iteration can be reversed using the reverse method.*/
 		template<typename Iter>
 		struct iterable_wrapper {
-			Iter const begin_, end_;
+			Iter begin_, end_;
 
 			[[nodiscard]] constexpr auto begin() const { return begin_; }
 			[[nodiscard]] constexpr auto end()   const { return end_; }
@@ -405,6 +435,9 @@ namespace ufsel::bit {
 				return iterable_wrapper<RevIter>{RevIter{ end_ }, RevIter{ begin_ }};
 			}
 		};
+
+		template<typename Iter>
+		iterable_wrapper(Iter, Iter)->iterable_wrapper<Iter>;
 
 		/*Helper functions constructing iterator types. See their respective documentation for more info.
 		Returns a structure containing both the begin as well as end iterators. These iterators can be accessed
@@ -423,25 +456,91 @@ namespace ufsel::bit {
 
 		template<int level = 1, typename T>
 		constexpr auto make_bitmask_iterator(T value) {
-			return make_iterable_wrapper_for<bitmask_iterator<T, level>>(value);
+			return make_iterable_wrapper_for<bitmask_iterator<T, level, false>>(value);
 		}
 
 		template<int level = 1, typename T>
 		constexpr auto make_index_iterator(T value) {
-			return make_iterable_wrapper_for<index_iterator<T, level>>(value);
+			return make_iterable_wrapper_for<index_iterator<T, level, false>>(value);
 		}
 
 		template<typename T>
 		constexpr auto make_bit_iterator(T value) {
-			return make_iterable_wrapper_for<bit_iterator<T>>(value);
+			return make_iterable_wrapper_for<bit_iterator<T, false>>(value);
+		}
+
+		//Alternative API for iteration
+
+		struct one_t {};
+		struct zero_t {};
+		struct indices_t {};
+		struct bitmask_t {};
+
+		constexpr inline one_t one;
+		constexpr inline zero_t zero;
+		constexpr inline indices_t indices;
+		constexpr inline bitmask_t bitmask;
+
+		namespace impl {
+
+			template<typename T, typename Level, typename RetVal, bool use_reference>
+			struct IteratorChoice { };
+
+			template<typename T, typename Level, bool use_reference>
+			struct IteratorChoice<T, Level, indices_t, use_reference> {
+				using Iter = index_iterator<T, std::is_same_v<Level, one_t> ? 1 : 0, use_reference>;
+			};
+
+			template<typename T, typename Level, bool use_reference>
+			struct IteratorChoice<T, Level, bitmask_t, use_reference> {
+				using Iter = bitmask_iterator<T, std::is_same_v<Level, one_t> ? 1 : 0, use_reference>;
+			};
+
+			template<bool use_reference, typename T, typename Level, typename RetVal>
+			struct PipeIterable : IteratorChoice<T, Level, RetVal, use_reference> {
+				using typename IteratorChoice<T, Level, RetVal, use_reference>::Iter;
+				using storage_type = std::conditional_t<use_reference, std::reference_wrapper<T>, T>;
+
+				storage_type value_;
+
+				constexpr auto begin() const {
+					return Iter::start_for(value_);
+				}
+
+				constexpr auto end() const {
+					return Iter::end_for(value_);
+				}
+			};
 		}
 
 
-	} //end inline namespace iterators
+		template<typename T>
+		constexpr auto iterate(T value) {
+			return impl::PipeIterable<false, T, one_t, indices_t>(value);
+		}
 
+		template<typename T>
+		constexpr auto iterate_mutable(T& value) {
+			return impl::PipeIterable<true, T, one_t, indices_t>(value);
+		}
+
+		template<typename T, typename Level, typename RetVal, typename NewStuff, bool use_reference>
+		constexpr auto operator|(impl::PipeIterable<use_reference, T, Level, RetVal> const& lhs, NewStuff const& rhs) {
+			if constexpr (std::is_same_v<NewStuff, one_t> || std::is_same_v<NewStuff, zero_t>)
+				return impl::PipeIterable<use_reference, T, NewStuff, RetVal>{lhs.value_};
+
+			else if constexpr (std::is_same_v<NewStuff, indices_t> || std::is_same_v<NewStuff, bitmask_t>)
+				return impl::PipeIterable<use_reference, T, Level, NewStuff>{lhs.value_};
+
+			else
+				return;
+		}
+
+	} //end inline namespace iterators
 } //end namespace ufsel::bit
 
-//TODO move tests to separate file
+
+	//TODO move tests to separate file
 #include <numeric>
 #include <functional>
 #include <array>
@@ -460,9 +559,9 @@ namespace ufsel::bit::tests {
 	}
 
 	constexpr bool test2() {
+
 		constexpr unsigned test_value = 0xcafe'babe;
 		using iter = bit_iterator<decltype(test_value)>;
-
 		return std::reduce(iter::begin_for(test_value), iter::end_for(test_value), 0, std::plus<>{}) == test_value;
 	}
 
@@ -628,5 +727,3 @@ namespace ufsel::bit::tests {
 	static_assert(test21());
 
 } //end namespace ufsel::bit::tests
-
-
