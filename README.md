@@ -13,7 +13,7 @@ The project is mainly used by including desired cmake modules situated in ufsel/
 Each project feature corresponds directly to one cmake file, that takes care of all necessary work (defines, compiler flags etc).
 
 Many features require support in a form of header/implementation C++ files, which all reside within the ufsel/include directory.
-Using any feature automatically adds this directory to the include path. All header files are "turned off" by default using 
+Using any feature automatically adds this directory to the include path. All header files are deactivated by default using 
 preprocessor guards. Their functionality is enabled only when corresponding symbol is `#define`d, which is done automatically by 
 the Cmake script that requires given header as support.
 
@@ -44,18 +44,20 @@ namespace ::ufsel::bit. These types inform the library e.g. about the native wor
 
  Using this cmake module in your project allows you to include header `sw_build.hpp`, which contains API to query
  the current repository state inside the namespace `ufsel::git`. 
- You will be looking for functions `commit_hash` and `has_dirty_working_tree`.
+ You will be looking for functions `std::uint32_t commit_hash()` and `bool has_dirty_working_tree()`.
 
  ## BitOperations
- Header only library implementing many commonly used bitwise operations using variadic function templates wrapped by `namespace ufsel::bit`.
+ Header only library implementing many commonly used bitwise operations using variadic function templates,
+ accessing bit subsequences of integer values and highly configurable iteration over set/cleared bits.
+ All functionality is located within `namespace ufsel::bit`.
 
  ### Bitwise operations:
-Most of these functions are symmetrical - they operate on bits using their bitmasks as well as their indices 
-(with the least significant bit having index zero). Functions expecting indices (0 thourgh 31 for 4B int) use the `by_index` suffix.
-Functions expecting bitmasks (like 0x8'00) have name with suffix `by_mask`. 
+Majority of following functions is symmetrical - they operate on bits using either their bitmasks or their indices 
+(with the least significant bit having index zero). Functions expecting indices (e.g. 0 thourgh 31 for 32bit int) have name followed by suffix `by_index`.
+Functions expecting bitmask arguments (e.g. 0x8'00) have name with suffix `by_mask`. 
 
-Except for the following functions: `bit`, `modify` `access_register`, all functions use one of the `by_index/by_mask`suffixes, 
-hence this documentation will cut off suffix of their name and use only its meaningful part.
+Except for the following functions: `bit`, `modify` `access_register`, all functions use one of listed suffixes, 
+hence this documentation will cut off suffix of their name and only use its meaningful part.
 
 - Bitmask generation functions: `bit`, `bits`, `bitmask_of_width`, `bitmask_between`
 - Raw memory access: `access_register`
@@ -65,23 +67,25 @@ hence this documentation will cut off suffix of their name and use only its mean
 Please referer to `include/ufsel/bit.hpp` for documentation of individual functions.
 
  ### Slicing integers into bitfields:
-Objects af type `sliceable` wrap an integral value and expose operator[] that returns proxy classes.
-Classes `bit_proxy` and `mutabke_bit_proxy` facilitate read access to contiguous subsequences of bits within the stored value,
+Objects af type `sliceable` wrap an integral value and expose operator[] whose return value is a proxy class.
+Classes `bit_proxy` and `mutable_bit_proxy` facilitate read access to contiguous subsequences of bits of the stored value;
 objects of type `mutable_bit_proxy` are also assignable. 
 Reads and writes though these types handle bit shifting automatically, the user should therefore use them as if all bitfields 
-spanned bits from the least significant one to the length of given bitfield. 
+spanned bits `[length-1 : 0]`. 
 Written values wider than the available number of bits are truncated.
 
-Value can be wrapped either by copy or by reference. In that case all modifications via the `mutable_bit_proxy` propagate
-to the original object. Choice between value and reference semantics is performed based on a template parameter of `sliceable`, 
+Integral value can be wrapped either by copy or by reference. In later case all modifications via the `mutable_bit_proxy` propagate
+to the original object. In former case, all modifications are local. Choice between value and reference semantics is performed based on a non-type template parameter of type `sliceable`, 
 or - more conveniently - using specialized types `sliceable_value` and `sliceable_reference`.
 
-`sliceable`::operator[] accepts either plain int, in which case the function returns proxy to a single bit with specified index,
-or an object of type `slice`, whose constructor takes two bit indices - the higher and the lower end of desired bitfield (inclusive).
+There are two overloads of `sliceable::operator[]`. One accepts plain int, in which case the function returns proxy to a single bit with specified index.
+The other expects an object of type `slice`, whose constructor takes two indices - the higher and the lower end of desired bitfield (both indices are inclusive).
+
 Example: expression `sliceable{unsigned_value}[slice{15:8}] = 0x123;` writes `0x23` to byte 1 of `unsigned_value`. No other bits are modified.
 	
  ### Bitwise iteration:
-	TODO fill
+TODO to be filled
+
 
 
 	
