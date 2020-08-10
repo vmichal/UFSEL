@@ -49,27 +49,28 @@ namespace ufsel::bit {
 		struct is_sensible_integral : public std::bool_constant<std::is_integral_v<T> && not std::is_same_v<T, bool>> { };
 	}
 
-	//Returns an integer of type T with specified bits set. Arguments are simply ORed together
-	template<typename T = machine_word, typename ...Args>
-	constexpr T bits_by_mask(Args ... indices) {
+	/*Returns bitwise disjunction of first argument (e.g. register value)
+	and all subsequent arguments identifying separate bits or bitfields.*/
+	template<typename T, typename ...Args>
+	constexpr T set(T value, Args ... args) {
 		static_assert(impl::is_sensible_integral<T>::value);
 		static_assert((impl::is_sensible_integral<Args>::value && ...));
-		return static_cast<T>((indices | ...)); //Pretty basic, but I really want to have the API symmetric (both by_mask and by_index functions)
+		static_assert(sizeof...(Args), "You must specify at least some bit.");
+
+		return (value | ... | args);
 	}
 
-	//Returns an integer of type T with specified bits set. Bits are selected by their index (lsb has index 0)
-	template<typename T = machine_word, typename ...Args>
-	constexpr T bits_by_index(Args ... indices) {
-		static_assert(impl::is_sensible_integral<T>::value);
-		static_assert((impl::is_sensible_integral<Args>::value && ...));
-		return bits_by_mask<T>((T{ 1 } << indices)...);
+	//Mutates first argument INPLACE, sets all bitmasks specified by second and subsequent arguments
+	template<typename T, typename ...Args>
+	constexpr void set(std::reference_wrapper<T> value, Args ... args) {
+		value.get() = set(value.get(), args...);
 	}
 
 	//Returns an integer of type T with single bit with given index set
 	template<typename T = machine_word>
 	constexpr T bit(int index) {
 		static_assert(impl::is_sensible_integral<T>::value);
-		return bits_by_index<T>(index);
+		return set(1 << index);
 	}
 
 	//Returns object of type T with lower 'width' bits set and the rest cleared
@@ -101,140 +102,68 @@ namespace ufsel::bit {
 
 	// Returns bitwise conjunction of 'value' and subsequent arguments.
 	template<typename T, typename ...Args>
-	constexpr T get_by_mask(T value, Args ... args) {
+	constexpr T get(T value, Args ... args) {
 		static_assert(impl::is_sensible_integral<T>::value);
 		static_assert((impl::is_sensible_integral<Args>::value && ...));
 		static_assert(sizeof...(Args), "You must specify at least some bit.");
 
-		return value & (args | ...);
-	}
-
-	// Returns bitwise conjunction of 'value' and bits with indices specified by subsequent arguments.
-	template<typename T, typename ...Args>
-	constexpr T get_by_index(T value, Args ... args) {
-		return get_by_mask(value, (1 << args)...);
+		return value & set(args...);
 	}
 
 	//Returns true iff all bits specified by bitmasks are set in value
 	template<typename T, typename ...Args>
-	constexpr bool all_set_by_mask(T value, Args ...bitmask) {
+	constexpr bool all_set(T value, Args ...bitmask) {
 		static_assert(impl::is_sensible_integral<T>::value);
 		static_assert((impl::is_sensible_integral<Args>::value && ...));
 		static_assert(sizeof...(Args), "You must specify at least some bit.");
 
-		auto const mask = (bitmask | ...);
-		return (value & mask) == mask;
-	}
-
-	//Returns true iff all bits specified by indices are set in value
-	template<typename T, typename ...Args>
-	constexpr bool all_set_by_index(T value, Args... indices) {
-		return all_set_by_mask(value, (1 << indices)...);
+		auto const mask = set(bitmask...);
+		return get(value, mask) == mask;
 	}
 
 	//Returns true iff all bits specified by indices are cleared in value
 	template<typename T, typename ...Args>
-	constexpr bool all_cleared_by_mask(T value, Args ...bitmask) {
+	constexpr bool all_cleared(T value, Args ...bitmask) {
 		static_assert(impl::is_sensible_integral<T>::value);
 		static_assert((impl::is_sensible_integral<Args>::value && ...));
 		static_assert(sizeof...(Args), "You must specify at least some bit.");
 
-		return get_by_mask(value, bitmask...) == 0;
-	}
-
-	//Returns true iff all bits specified by bitmasks cleared in value
-	template<typename T, typename ...Args>
-	constexpr bool all_cleared_by_index(T value, Args... indices) {
-		return all_cleared_by_mask(value, (1 << indices)...);
-	}
-
-	/*Returns bitwise disjunction of first argument (e.g. register value)
-	and all subsequent arguments identifying separate bits or bitfields.*/
-	template<typename T, typename ...Args>
-	constexpr T set_by_mask(T value, Args ... args) {
-		static_assert(impl::is_sensible_integral<T>::value);
-		static_assert((impl::is_sensible_integral<Args>::value && ...));
-		static_assert(sizeof...(Args), "You must specify at least some bit.");
-
-		return (value | ... | args);
-	}
-
-	//Mutates first argument INPLACE, sets all bitmasks specified by second and subsequent arguments
-	template<typename T, typename ...Args>
-	constexpr void set_by_mask(std::reference_wrapper<T> value, Args ... args) {
-		value.get() = set_by_mask(value.get(), args...);
-	}
-
-
-	//Sets bits of 'value' with indices specified by subsequent arguments and returns the result
-	template<typename T, typename ...Args>
-	constexpr T set_by_index(T value, Args ... args) {
-		return set_by_mask(value, (1 << args)...);
-	}
-
-	//Sets bits of 'value' INPLACE with indices specified by subsequent arguments
-	template<typename T, typename ...Args>
-	constexpr void set_by_index(std::reference_wrapper<T> value, Args ... args) {
-		value.get() = get_by_index(value.get(), args...);
+		return get(value, bitmask...) == 0;
 	}
 
 	/*Performs bitwise disjunction of subsequent arguments (bitmasks), negates
 	the result and bitwise ands it to the first argument (e.g. a register value).*/
 	template<typename T, typename ...Args>
-	constexpr T clear_by_mask(T value, Args... args) {
+	constexpr T clear(T value, Args... args) {
 		static_assert(impl::is_sensible_integral<T>::value);
 		static_assert((impl::is_sensible_integral<Args>::value && ...));
 		static_assert(sizeof...(Args), "You must specify at least some bit.");
 
-		return value & ~(... | args);
+		return value & ~set(args...);
 	}
 
 	// Clears bits of value matching given bitmasks. Operation is performed INPLACE
 	template<typename T, typename ...Args>
-	constexpr void clear_by_mask(std::reference_wrapper<T> value, Args... args) {
-		value.get() = clear_by_mask(value.get(), args...);
-	}
-
-	//Clears bits of 'value' with indices specified by subsequent arguments
-	template<typename T, typename ...Args>
-	constexpr T clear_by_index(T value, Args... args) {
-		return clear_by_mask(value, (1 << args)...);
-	}
-
-	//Clears bits of 'value' with indices specified by subsequent arguments INPLACE
-	template<typename T, typename ...Args>
-	constexpr void clear_by_index(std::reference_wrapper<T> value, Args... args) {
-		value.get() = clear_by_index(value.get(), args...);
+	constexpr void clear(std::reference_wrapper<T> value, Args... args) {
+		value.get() = clear(value.get(), args...);
 	}
 
 	/*Performs bitwise disjunction of subsequent arguments (bitmasks), negates
 	the result and bitwise ands it to the first argument (e.g. a register value).*/
 	template<typename T, typename ...Args>
-	constexpr T toggle_by_mask(T value, Args... args) {
+	constexpr T toggle(T value, Args... args) {
 		static_assert(impl::is_sensible_integral<T>::value);
 		static_assert((impl::is_sensible_integral<Args>::value && ...));
 		static_assert(sizeof...(Args), "You must specify at least some bit.");
 
-		return value ^ (... | args);
+		return value ^ set(args...);
 	}
 
 	/*Performs bitwise disjunction of subsequent arguments (bitmasks), negates
 	the result and bitwise ands it to the first argument (e.g. a register value) INPLACE.*/
 	template<typename T, typename ...Args>
-	constexpr void toggle_by_mask(std::reference_wrapper<T> value, Args... args) {
-		value.get() = toggle_by_mask(value.get(), args...);
-	}
-
-	//Toggles bits of 'value' with indices specified by subsequent arguments
-	template<typename T, typename ...Args>
-	constexpr T toggle_by_index(T value, Args... args) {
-		return toggle_by_mask(value, (1 << args)...);
-	}
-
-	//Toggles bits of 'value' with indices specified by subsequent arguments INPLACE
-	template<typename T, typename ...Args>
-	constexpr void toggle_by_index(std::reference_wrapper<T> value, Args... args) {
-		value.get() = toggle_by_index(value.get(), args...);
+	constexpr void toggle(std::reference_wrapper<T> value, Args... args) {
+		value.get() = toggle(value.get(), args...);
 	}
 
 	//Clears bits of 'value' using 'mask' and overwrites them with 'new_value'.
@@ -754,15 +683,16 @@ namespace ufsel::bit::tests {
 	//TODO move tests of bit operations into separate file
 
 	constexpr bool test7() {
-		return ::ufsel::bit::set_by_index(0, 17, 16, 4, 2, 1, 3, 0, 8, 10) == 0b11'0000'0101'0001'1111;
+		using namespace ::ufsel::bit;
+		return set(bit(0), bit(17), bit(16), bit(4), bit(2), bit(1), bit(3), bit(0), bit(8), bit(10)) == 0b11'0000'0101'0001'1111;
 	}
 
 	constexpr bool test8() {
-		return ::ufsel::bit::set_by_mask(0, 1 << 31, 1 << 27, 3 << 7) == 0x88'00'01'80;
+		return ::ufsel::bit::set(0, 1 << 31, 1 << 27, 3 << 7) == 0x88'00'01'80;
 	}
 
 	constexpr bool test9() {
-		return ::ufsel::bit::get_by_mask(0xcafe'babe, 0xff, 0xff << 16) == 0x00fe'00be;
+		return ::ufsel::bit::get(0xcafe'babe, 0xff, 0xff << 16) == 0x00fe'00be;
 	}
 
 	constexpr bool test10() {
@@ -770,7 +700,7 @@ namespace ufsel::bit::tests {
 	}
 
 	constexpr bool test11() {
-		return ::ufsel::bit::clear_by_index(0xb16'b00b5, 21) == 0xb14'b00b5;
+		return ::ufsel::bit::clear(0xb16'b00b5, bit(21)) == 0xb14'b00b5;
 	}
 
 	constexpr bool test12() {
@@ -778,11 +708,11 @@ namespace ufsel::bit::tests {
 	}
 
 	constexpr bool test13() {
-		return ::ufsel::bit::toggle_by_index(0xb16'b00b5, 23, 11, 10, 8) == 0xb1e'b0db5;
+		return ::ufsel::bit::toggle(0xb16'b00b5, bit(23), bit(11), bit(10), bit(8)) == 0xb1e'b0db5;
 	}
 
 	constexpr bool test14() {
-		return ::ufsel::bit::toggle_by_mask(0xde5d'bee5, 10, 0xf << 20) == 0xdead'beef;
+		return ::ufsel::bit::toggle(0xde5d'bee5, 10, 0xf << 20) == 0xdead'beef;
 	}
 
 	static_assert(test7());
