@@ -48,7 +48,7 @@ namespace ufsel::bit {
 
 			static constexpr int bit_count = std::numeric_limits<std::make_unsigned_t<value_type>>::digits;
 
-			using argument_type = std::conditional_t<use_reference, value_type &, value_type>;
+			using argument_type = std::conditional_t<use_reference, value_type&, value_type>;
 		private:
 			argument_type const value_;
 			difference_type index_;
@@ -94,9 +94,10 @@ namespace ufsel::bit {
 			[[nodiscard]] constexpr difference_type operator-(bit_iterator const& rhs) const { return index_ - rhs.index_; }
 
 			//Dereference
-			[[nodiscard]] constexpr result_type operator*() const { return {index_, get(value_, bit(index_))}; }
+			[[nodiscard]] constexpr result_type operator*() const { return { index_, bit::get(value_, bit::bit(index_)) }; }
 
 			[[nodiscard]] constexpr result_type operator[](difference_type n) const { return *(*this + n); }
+			[[nodiscard]] constexpr result_type get() const { return **this; }
 			[[nodiscard]] constexpr result_type get(difference_type n) const { return *(*this + n); }
 		};
 
@@ -200,7 +201,7 @@ namespace ufsel::bit {
 			using typename base::reference;
 			using typename base::iterator_category;
 
-			using proxy_type = std::conditional_t<use_references, mutable_bit_proxy<value_type>, bit_proxy<value_type>>;
+			using proxy_type = std::conditional_t<use_reference, impl::mutable_bit_proxy<value_type>, impl::bit_proxy<value_type>>;
 
 			//Returns a begin iterator for iteration over bits of given value
 			[[nodiscard]] constexpr static auto begin_for(T value) {
@@ -212,12 +213,12 @@ namespace ufsel::bit {
 				return proxy_iterator{ base::end_for(value) };
 			}
 
-			constexpr bool operator!=(index_iterator const& other) const {
+			constexpr bool operator!=(proxy_iterator const& other) const {
 				return base::operator!=(other);
 			}
 
 			constexpr proxy_type operator*() const {
-				return {this->iter_.value_, this->iter_.index(), 1};
+				return { this->iter_.value_, this->iter_.index(), 1 };
 			}
 		};
 
@@ -271,13 +272,13 @@ namespace ufsel::bit {
 			constexpr bool is_one_of_v = (std::is_same_v<T, Args> || ...);
 
 			template<typename T>
-			constexpr bool is_lvl_v = is_one_of_v<T, lvl::ones_t, lvl::zeros_t>;
+			constexpr bool is_lvl_v = is_one_of_v<std::remove_reference_t<T>, lvl::ones_t, lvl::zeros_t>;
 
 			template<typename T>
-			constexpr bool is_direction_v = is_one_of_v<T, dir::fromLSB_t, dir::fromMSB_t>;
+			constexpr bool is_direction_v = is_one_of_v<std::remove_reference_t<T>, dir::fromLSB_t, dir::fromMSB_t>;
 
 			template<typename T>
-			constexpr bool is_returnable_v = is_one_of_v<T, ret::bitmasks_t, ret::indices_t, ret::proxy_t>;
+			constexpr bool is_returnable_v = is_one_of_v<std::remove_reference_t<T>, ret::bitmasks_t, ret::indices_t, ret::proxy_t>;
 
 
 			//Type used for static dispatch of used iterator based on combination of template arguments
@@ -286,22 +287,22 @@ namespace ufsel::bit {
 
 			template<typename T, typename Polarity, bool use_reference>
 			struct IteratorChoice<T, Polarity, ret::indices_t, use_reference> {
-				using Iter = index_iterator<T, std::is_same_v<Polarity, one_t> ? 1 : 0, use_reference>;
+				using Iter = index_iterator<T, std::is_same_v<Polarity, lvl::ones_t> ? 1 : 0, use_reference>;
 			};
 
 			template<typename T, typename Polarity, bool use_reference>
 			struct IteratorChoice<T, Polarity, ret::bitmasks_t, use_reference> {
-				using Iter = bitmask_iterator<T, std::is_same_v<Polarity, one_t> ? 1 : 0, use_reference>;
+				using Iter = bitmask_iterator<T, std::is_same_v<Polarity, lvl::ones_t> ? 1 : 0, use_reference>;
 			};
 
 			template<typename T, typename Polarity, bool use_reference>
 			struct IteratorChoice<T, Polarity, ret::proxy_t, use_reference> {
-				using Iter = proxy_iterator<T, std::is_same_v<Polarity, one_t> ? 1 : 0, use_reference>;
+				using Iter = proxy_iterator<T, std::is_same_v<Polarity, lvl::ones_t> ? 1 : 0, use_reference>;
 			};
 
 			//Metaclass propagating though the chain of pipe operators 
 			//Exposes begin and end iterators to given value. Type of iterators is selected based on user's wish
-			template<bool use_reference, typename T, typename Polarity = ones_t, typename Returnable = indices_t, typename Direction = fromLSB_t>
+			template<bool use_reference, typename T, typename Polarity = lvl::ones_t, typename Returnable = ret::indices_t, typename Direction = dir::fromLSB_t>
 			struct Iterable : IteratorChoice<T, Polarity, Returnable, use_reference> {
 				static_assert(is_direction_v<Direction>, "Incorrect type supplied.");
 				static_assert(is_returnable_v<Returnable>, "Incorrect type supplied.");
@@ -311,16 +312,17 @@ namespace ufsel::bit {
 				using storage_type = std::conditional_t<use_reference, std::reference_wrapper<T>, T>;
 
 				storage_type value_;
+				constexpr Iterable(storage_type val) : value_{ val } {}
 
 				constexpr auto begin() const {
-					if constexpr (std::is_same_v<Direction, fromLSB_t>)
+					if constexpr (std::is_same_v<Direction, dir::fromLSB_t>)
 						return Iter::begin_for(value_);
 					else
 						return std::make_reverse_iterator(Iter::end_for(value_));
 				}
 
 				constexpr auto end() const {
-					if constexpr (std::is_same_v<Direction, fromLSB_t>)
+					if constexpr (std::is_same_v<Direction, dir::fromLSB_t>)
 						return Iter::end_for(value_);
 					else
 						return std::make_reverse_iterator(Iter::begin_for(value_));
@@ -332,7 +334,7 @@ namespace ufsel::bit {
 			Supplying one_t or zero_t chooses which bits are selected by the iterator.
 			Supplying indices_t or bitmasks_t chooses whether index or bitmask of given bit is returned.*/
 			template<typename T, typename Polarity, typename Returnable, typename Direction, typename NewStuff, bool use_reference>
-			constexpr auto operator|(Iterable<use_reference, T, Polarity, Returnable, Direction> && lhs, NewStuff && rhs) {
+			constexpr auto operator|(Iterable<use_reference, T, Polarity, Returnable, Direction>&& lhs, NewStuff rhs) {
 				if constexpr (is_lvl_v<NewStuff>)
 					return Iterable<use_reference, T, NewStuff, Returnable, Direction>{lhs.value_};
 
@@ -342,8 +344,6 @@ namespace ufsel::bit {
 				else if constexpr (is_direction_v<Direction>)
 					return Iterable<use_reference, T, Polarity, Returnable, NewStuff>{lhs.value_};
 
-				else
-					static_assert(false);
 			}
 
 		} //end namespace impl
@@ -353,14 +353,35 @@ namespace ufsel::bit {
 	//Call to this function can be followed by | operators to customize the behaviour
 	template<typename T>
 	constexpr auto iterate(T value) {
-		return iter::impl::Iterable<false, T>(value);
+		static_assert(impl::is_sensible_integral_v<T>, "Pls, gimme something sensible.");
+		return iter::impl::Iterable<false, T>{value};
 	}
 
 	//Initiate iteration over given value, allows mutation.
 	//Call to this function can be followed by | operators to customize the behaviour
 	template<typename T>
 	constexpr auto iterate_mutable(T& value) {
-		return iter::impl::Iterable<true, T>(value);
+		static_assert(impl::is_sensible_integral_v<T>, "Pls, gimme something sensible.");
+		return iter::impl::Iterable<true, T>{value};
 	}
+
+	template<int level, typename T>
+	constexpr auto make_index_iterator(T value) {
+		static_assert(impl::is_sensible_integral_v<T>, "Pls, gimme something sensible.");
+		static_assert(level == 0 || level == 1, "There are no more values of a single bit.");
+
+		using polarity = std::conditional_t<level, iter::lvl::ones_t, iter::lvl::zeros_t>;
+		return iterate(value) | iter::indices | polarity{};
+	}
+
+	template<typename T, int level = 1>
+	constexpr auto make_bit_iterator(T value) {
+		static_assert(impl::is_sensible_integral_v<T>, "Pls, gimme something sensible.");
+		static_assert(level == 0 || level == 1, "There are no more values of a single bit.");
+
+		using polarity = std::conditional_t<level, iter::lvl::ones_t, iter::lvl::zeros_t>;
+		return iterate(value) | iter::proxy | polarity{};
+	}
+
 
 } //end namespace ufsel::bit

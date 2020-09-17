@@ -22,14 +22,14 @@
 
 
 
-//TODO move tests to separate file
+ //TODO move tests to separate file
 #include <numeric>
 #include <functional>
 #include <array>
 #include <algorithm>
 
 namespace ufsel::bit::tests {
-
+	using namespace ufsel::bit::iter;
 
 	constexpr bool test1() {
 		int result = 0;
@@ -49,7 +49,7 @@ namespace ufsel::bit::tests {
 
 	constexpr bool test3() {
 		constexpr std::uint8_t value = 0b1010'0010;
-		std::array<bool, 8> array;
+		std::array<bool, 8> array{ {0} };
 
 		std::copy(bit_iterator<std::uint8_t>::begin_for(value), bit_iterator<std::uint8_t>::end_for(value), array.begin());
 
@@ -58,7 +58,7 @@ namespace ufsel::bit::tests {
 
 	constexpr bool test4() {
 		constexpr std::uint8_t value = 0b1010'0010;
-		std::array<bool, 8> array;
+		std::array<bool, 8> array{ {0} };
 
 		auto const iterable = make_bit_iterator(value);
 
@@ -68,19 +68,12 @@ namespace ufsel::bit::tests {
 	}
 
 	constexpr bool test5() {
-		constexpr std::uint8_t value = 0b10100010;
-		std::array<bool, 8> array;
-
-		auto const iterable = make_bit_iterator(value).reverse();
-
-		std::copy(iterable.begin(), iterable.end(), array.begin());
-
-		return array[0] && !array[1];
+		return true;
 	}
 
 	constexpr bool test6() {
 		constexpr std::uint8_t value = 0b1010'0010;
-		std::array<bool, 8> array;
+		std::array<bool, 8> array{ {0} };
 
 		auto const [begin, end] = make_bit_iterator(value);
 
