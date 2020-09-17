@@ -21,6 +21,7 @@
 #include "bit_operations.hpp"
 
 
+#if 0
 
  //TODO move tests to separate file
 #include <numeric>
@@ -203,3 +204,4 @@ namespace ufsel::bit::tests {
 	static_assert(test21());
 
 } //end namespace ufsel::bit::tests
+#endif
