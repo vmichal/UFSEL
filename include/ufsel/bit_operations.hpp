@@ -22,6 +22,7 @@
 #include <iterator>
 #include <utility>
 #include <cstdint>
+#include <functional>
  /*
   * Library configuration
   *
@@ -45,7 +46,7 @@ namespace ufsel::bit {
 
 	namespace impl {
 		template<typename T>
-		struct is_sensible_integral_v = std::is_integral_v<T> && not std::is_same_v<T, bool>;
+		constexpr bool is_sensible_integral_v = std::is_integral_v<T> && not std::is_same_v<T, bool>;
 	}
 
 	/*Returns bitwise disjunction of first argument (e.g. register value)
@@ -204,8 +205,8 @@ namespace ufsel::bit {
 			int const start_, length_;
 
 			constexpr T unshifted() const {
-				int const end_ = start + length - 1;
-				return value_ & bitmask_between(end_, start_);
+				int const end = start_ + length_ - 1;
+				return value_ & bitmask_between(end, start_);
 			}
 
 			constexpr T shifted() const {
@@ -230,8 +231,8 @@ namespace ufsel::bit {
 			int const start_, length_;
 
 			constexpr T unshifted() const {
-				int const end_ = start + length - 1;
-				return value_ & bitmask_between(end_, start_);
+				int const end = start_ + length_ - 1;
+				return value_ & bitmask_between(end, start_);
 			}
 
 			constexpr T shifted() const {
