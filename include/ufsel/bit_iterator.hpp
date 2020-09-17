@@ -1,0 +1,366 @@
+#pragma once
+
+/*
+ * eForce UFSEL - Utility FSE Library
+ *
+ * Written by Vojtech Michal
+ *
+ * Copyright (c) 2020 eForce FEE Prague Formula
+ *
+ * =====================================================
+ *
+ * This header file wraps various useful bitwise operations and bit iteration
+ */
+
+#if !defined(UFSEL_BIT_OPERATIONS)
+#error You must not include this file without including the BitOperations cmake module. 
+#endif
+
+#include <type_traits>
+
+#include "bit_operations.hpp"
+
+namespace ufsel::bit {
+	namespace iter {
+		/* Random access iterator traversing the low level bitwise representation of given integral value.
+		Starts from least significant bit and goes to the most significant.
+		Constructed using the 'begin_for' and 'end_for' static functions, as both begin and end have to keep a copy of iterated value.
+
+		Dereferencing returns either zero iff given bit is cleared or a power of two if given bit is set (2 to the power of current index).
+		Current position within the value (the current index) is retrievable.
+		Suitable for use with std::reverse_iterator if iteration from msb to lsb is desired.
+
+		Useable by all standard algorithms with iterator based API.*/
+		template<typename T, bool use_reference = false>
+		struct bit_iterator {
+			static_assert(std::is_integral_v<T> && not std::is_same_v<T, bool>);
+
+			//Types necessary for std::iterator_traits
+			using difference_type = std::ptrdiff_t;
+			using value_type = std::remove_cv_t<T>;
+			using reference = value_type;
+			using iterator_category = std::random_access_iterator_tag;
+
+			struct result_type {
+				difference_type index;
+				value_type bit;
+			};
+
+			static constexpr int bit_count = std::numeric_limits<std::make_unsigned_t<value_type>>::digits;
+
+			using argument_type = std::conditional_t<use_reference, value_type &, value_type>;
+		private:
+			argument_type const value_;
+			difference_type index_;
+
+			constexpr bit_iterator(argument_type value, difference_type index) : value_{ value }, index_{ index } {}
+
+		public:
+			//Returns a begin iterator for iteration over bits of given value
+			[[nodiscard]] constexpr static bit_iterator begin_for(argument_type value) {
+				return bit_iterator{ value, 0 };
+			}
+
+			//Returns an end iterator for iteration over bits of given value
+			[[nodiscard]] constexpr static bit_iterator end_for(argument_type value) {
+				return bit_iterator{ value, bit_count };
+			}
+
+			constexpr difference_type index() const { return index_; }
+
+			//Comparison operators
+			//TODO add asserts that compared iterators point to the same value
+			[[nodiscard]] constexpr bool operator< (bit_iterator const& rhs) const { return index_ < rhs.index_; }
+			[[nodiscard]] constexpr bool operator> (bit_iterator const& rhs) const { return index_ > rhs.index_; }
+			[[nodiscard]] constexpr bool operator==(bit_iterator const& rhs) const { return index_ == rhs.index_; }
+			[[nodiscard]] constexpr bool operator!=(bit_iterator const& rhs) const { return index_ != rhs.index_; }
+			[[nodiscard]] constexpr bool operator>=(bit_iterator const& rhs) const { return index_ >= rhs.index_; }
+			[[nodiscard]] constexpr bool operator<=(bit_iterator const& rhs) const { return index_ <= rhs.index_; }
+
+			//Arithmetic operators
+			constexpr auto& operator+=(difference_type n) { index_ += n; return *this; }
+			constexpr auto& operator-=(difference_type n) { index_ -= n; return *this; }
+
+			[[nodiscard]] constexpr bit_iterator operator+(difference_type n) const { return bit_iterator{ value_, index_ + n }; }
+			[[nodiscard]] constexpr bit_iterator operator-(difference_type n) const { return bit_iterator{ value_, index_ - n }; }
+
+			//Increment/Decrement
+			constexpr auto& operator++() { ++index_; return *this; }
+			constexpr auto& operator--() { --index_; return *this; }
+			[[nodiscard]] constexpr auto operator++(int) { auto const copy = *this; this->operator++(); return copy; }
+			[[nodiscard]] constexpr auto operator--(int) { auto const copy = *this; this->operator--(); return copy; }
+
+			//Distance
+			[[nodiscard]] constexpr difference_type operator-(bit_iterator const& rhs) const { return index_ - rhs.index_; }
+
+			//Dereference
+			[[nodiscard]] constexpr result_type operator*() const { return {index_, get(value_, bit(index_))}; }
+
+			[[nodiscard]] constexpr result_type operator[](difference_type n) const { return *(*this + n); }
+			[[nodiscard]] constexpr result_type get(difference_type n) const { return *(*this + n); }
+		};
+
+		/* Iterator type supporting iteration over separate bits using a range based for loop.
+		Iteration runs over bitmasks (powers of two), not bit indices (e.g. 0 through 31)!
+		For iteration over bit indices, see index_iterator
+
+		Iteratively finds the least significant bit that has value equal to 'level' and returns it throught the * operator.
+		Takes value to iterate over by value and thus modifications for the purpose of iteration do not propagate to external world.
+
+		Example:
+		for (int i : bitmask_iterator<int, 1>{0b1010'0101})
+			//do something with i
+		In this example, i goes through values 1, 4, 32 and 128 in this order. */
+		template<typename T, int level = 1, bool use_reference = false>
+		struct bitmask_iterator {
+			static_assert(level == 1 || level == 0, "Polarity has to have a sensible value. If you find a bit with value 2, call me pls.");
+
+			using underlying = bit_iterator<T, use_reference>;
+
+			//Types necessary for std::iterator_traits
+			using difference_type = typename underlying::difference_type;
+			using value_type = typename underlying::value_type;
+			using reference = typename underlying::reference;
+			using iterator_category = std::bidirectional_iterator_tag;
+
+
+			underlying iter_;
+
+			//Returns a begin iterator for iteration over bits of given value
+			[[nodiscard]] constexpr static bitmask_iterator begin_for(T value) {
+				return { underlying::begin_for(value) };
+			}
+
+			//Returns an end iterator for iteration over bits of given value
+			[[nodiscard]] constexpr static bitmask_iterator end_for(T value) {
+				return { underlying::end_for(value) };
+			}
+
+			constexpr auto& operator++() {
+				for (++iter_; iter_.index() < underlying::bit_count; ++iter_)
+					if (bool(level == 1) == bool(iter_.get().bit))
+						break;
+				return *this;
+			}
+
+			constexpr auto& operator--() {
+				for (--iter_; iter_.index() >= 0; --iter_)
+					if (bool(level == 1) == bool(iter_.get().bit))
+						break;
+				return *this;
+			}
+
+			constexpr value_type operator*() const {
+				return iter_.get().bit;
+			}
+
+			constexpr bool operator!=(bitmask_iterator const& rhs) const {
+				return iter_ != rhs.iter_;
+			}
+		};
+
+		/* Iterator over separate bits of given value.
+		Similar to bitmask_iterator, except that operator* returns index (e.g. 0 through 31 for 4 Byte integer) of current bit. */
+		template<typename T, int level = 1, bool use_reference = false>
+		struct index_iterator : public bitmask_iterator<T, level, use_reference> {
+
+			using base = bitmask_iterator<T, level, use_reference>;
+			using typename base::difference_type;
+			using typename base::value_type;
+			using typename base::reference;
+			using typename base::iterator_category;
+
+			//Returns a begin iterator for iteration over bits of given value
+			[[nodiscard]] constexpr static auto begin_for(T value) {
+				return index_iterator{ base::begin_for(value) };
+			}
+
+			//Returns an end iterator for iteration over bits of given value
+			[[nodiscard]] constexpr static auto end_for(T value) {
+				return index_iterator{ base::end_for(value) };
+			}
+
+			constexpr bool operator!=(index_iterator const& other) const {
+				return base::operator!=(other);
+			}
+
+			constexpr difference_type operator*() const {
+				return this->iter_.index();
+			}
+		};
+
+		/* Iterator over separate bits of given value.
+		Similar to bitmask_iterator, except that operator* returns proxy to the current bit. */
+		template<typename T, int level = 1, bool use_reference = false>
+		struct proxy_iterator : public bitmask_iterator<T, level, use_reference> {
+
+			using base = bitmask_iterator<T, level, use_reference>;
+			using typename base::difference_type;
+			using typename base::value_type;
+			using typename base::reference;
+			using typename base::iterator_category;
+
+			using proxy_type = std::conditional_t<use_references, mutable_bit_proxy<value_type>, bit_proxy<value_type>>;
+
+			//Returns a begin iterator for iteration over bits of given value
+			[[nodiscard]] constexpr static auto begin_for(T value) {
+				return proxy_iterator{ base::begin_for(value) };
+			}
+
+			//Returns an end iterator for iteration over bits of given value
+			[[nodiscard]] constexpr static auto end_for(T value) {
+				return proxy_iterator{ base::end_for(value) };
+			}
+
+			constexpr bool operator!=(index_iterator const& other) const {
+				return base::operator!=(other);
+			}
+
+			constexpr proxy_type operator*() const {
+				return {this->iter_.value_, this->iter_.index(), 1};
+			}
+		};
+
+		//Alternative API for iteration
+
+		//Tag types. Objects of these types are used for iteration configuration using the | operator
+
+		//What should we iterate on:
+		namespace lvl {
+
+			//Iterate over set bits
+			struct ones_t {};
+			//Iterate over cleared bits
+			struct zeros_t {};
+		}
+
+		//What shall be returned:
+		namespace ret {
+
+			//Return indices of selected bits
+			struct indices_t {};
+			//Return bitmasks of selected bits
+			struct bitmasks_t {};
+			//Return proxies to selected bits
+			struct proxy_t {};
+		}
+
+		//Which direction is resired:
+		namespace dir {
+
+			//Iteratation starts at the LSB and ends on the MSB
+			struct fromLSB_t {};
+			//Iteratation starts at the MSB and ends on the LSB
+			struct fromMSB_t {};
+		}
+
+
+		constexpr inline lvl::ones_t ones;
+		constexpr inline lvl::zeros_t zeros;
+
+		constexpr inline ret::indices_t indices;
+		constexpr inline ret::bitmasks_t bitmask;
+		constexpr inline ret::proxy_t proxy;
+
+		constexpr inline dir::fromMSB_t fromMSB;
+		constexpr inline dir::fromLSB_t fromLSB;
+
+		namespace impl {
+
+			template<typename T, typename ...Args>
+			constexpr bool is_one_of_v = (std::is_same_v<T, Args> || ...);
+
+			template<typename T>
+			constexpr bool is_lvl_v = is_one_of_v<T, lvl::ones_t, lvl::zeros_t>;
+
+			template<typename T>
+			constexpr bool is_direction_v = is_one_of_v<T, dir::fromLSB_t, dir::fromMSB_t>;
+
+			template<typename T>
+			constexpr bool is_returnable_v = is_one_of_v<T, ret::bitmasks_t, ret::indices_t, ret::proxy_t>;
+
+
+			//Type used for static dispatch of used iterator based on combination of template arguments
+			template<typename T, typename Polarity, typename Returnable, bool use_reference>
+			struct IteratorChoice { }; //Default template definition
+
+			template<typename T, typename Polarity, bool use_reference>
+			struct IteratorChoice<T, Polarity, ret::indices_t, use_reference> {
+				using Iter = index_iterator<T, std::is_same_v<Polarity, one_t> ? 1 : 0, use_reference>;
+			};
+
+			template<typename T, typename Polarity, bool use_reference>
+			struct IteratorChoice<T, Polarity, ret::bitmasks_t, use_reference> {
+				using Iter = bitmask_iterator<T, std::is_same_v<Polarity, one_t> ? 1 : 0, use_reference>;
+			};
+
+			template<typename T, typename Polarity, bool use_reference>
+			struct IteratorChoice<T, Polarity, ret::proxy_t, use_reference> {
+				using Iter = proxy_iterator<T, std::is_same_v<Polarity, one_t> ? 1 : 0, use_reference>;
+			};
+
+			//Metaclass propagating though the chain of pipe operators 
+			//Exposes begin and end iterators to given value. Type of iterators is selected based on user's wish
+			template<bool use_reference, typename T, typename Polarity = ones_t, typename Returnable = indices_t, typename Direction = fromLSB_t>
+			struct Iterable : IteratorChoice<T, Polarity, Returnable, use_reference> {
+				static_assert(is_direction_v<Direction>, "Incorrect type supplied.");
+				static_assert(is_returnable_v<Returnable>, "Incorrect type supplied.");
+				static_assert(is_lvl_v<Polarity>, "Incorrect type supplied.");
+
+				using typename IteratorChoice<T, Polarity, Returnable, use_reference>::Iter;
+				using storage_type = std::conditional_t<use_reference, std::reference_wrapper<T>, T>;
+
+				storage_type value_;
+
+				constexpr auto begin() const {
+					if constexpr (std::is_same_v<Direction, fromLSB_t>)
+						return Iter::begin_for(value_);
+					else
+						return std::make_reverse_iterator(Iter::end_for(value_));
+				}
+
+				constexpr auto end() const {
+					if constexpr (std::is_same_v<Direction, fromLSB_t>)
+						return Iter::end_for(value_);
+					else
+						return std::make_reverse_iterator(Iter::begin_for(value_));
+				}
+			};
+
+
+			/* Modifies the mode of iteration.
+			Supplying one_t or zero_t chooses which bits are selected by the iterator.
+			Supplying indices_t or bitmasks_t chooses whether index or bitmask of given bit is returned.*/
+			template<typename T, typename Polarity, typename Returnable, typename Direction, typename NewStuff, bool use_reference>
+			constexpr auto operator|(Iterable<use_reference, T, Polarity, Returnable, Direction> && lhs, NewStuff && rhs) {
+				if constexpr (is_lvl_v<NewStuff>)
+					return Iterable<use_reference, T, NewStuff, Returnable, Direction>{lhs.value_};
+
+				else if constexpr (is_returnable_v<Returnable>)
+					return Iterable<use_reference, T, Polarity, NewStuff, Direction>{lhs.value_};
+
+				else if constexpr (is_direction_v<Direction>)
+					return Iterable<use_reference, T, Polarity, Returnable, NewStuff>{lhs.value_};
+
+				else
+					static_assert(false);
+			}
+
+		} //end namespace impl
+	} //end namespace iter
+
+	//Initiate readonly iteration over given value. 
+	//Call to this function can be followed by | operators to customize the behaviour
+	template<typename T>
+	constexpr auto iterate(T value) {
+		return iter::impl::Iterable<false, T>(value);
+	}
+
+	//Initiate iteration over given value, allows mutation.
+	//Call to this function can be followed by | operators to customize the behaviour
+	template<typename T>
+	constexpr auto iterate_mutable(T& value) {
+		return iter::impl::Iterable<true, T>(value);
+	}
+
+} //end namespace ufsel::bit
