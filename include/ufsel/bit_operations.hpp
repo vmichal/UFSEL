@@ -55,7 +55,6 @@ namespace ufsel::bit {
 	constexpr T set(T value, Args ... args) {
 		static_assert(impl::is_sensible_integral_v<T>);
 		static_assert((impl::is_sensible_integral_v<Args> && ...));
-		static_assert(sizeof...(Args), "You must specify at least some bit.");
 
 		return (value | ... | args);
 	}
