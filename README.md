@@ -33,6 +33,7 @@ namespace ::ufsel::bit. These types inform the library e.g. about the native wor
 
  - QueryRepositoryState
  - BitOperations
+ - Itertools (Iterator library)
 
  ## QueryRepositoryState
 
@@ -88,6 +89,9 @@ Example: expression `sliceable{unsigned_value}[slice{15:8}] = 0x123;` writes `0x
 	
  ### Bitwise iteration:
 TODO to be filled
+
+ ## Itertools
+ TODO to be filled
 
 
 
