@@ -209,10 +209,10 @@ namespace ufsel::units {
 } //end namespace ufsel::units
 
 //Customization points. Conditionally imports all units to global namespace
-#if UFSEL_USING_UNIT_LITERALS
+#ifdef UFSEL_USING_UNIT_LITERALS
 using namespace ufsel::units::literals;
 #endif
 
-#if UFSEL_USING_UNITS
+#ifdef UFSEL_USING_UNITS
 using namespace ufsel::units;
 #endif
