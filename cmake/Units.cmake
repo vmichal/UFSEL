@@ -1,0 +1,21 @@
+# 
+# eForce UFSEL - Utility FSE Library
+# 
+# Written by Vojtech Michal
+# 
+# Copyright (c) 2020 eForce FEE Prague Formula
+# 
+# =====================================================
+# 
+# This Cmake file has to be included in order to use UFSEL Physical unit library
+
+
+if(Units_guard) #Include guard
+	return()
+endif()
+set(Units_guard YES)
+
+include(ufsel/cmake/AddIncludePaths.cmake)
+
+#Define symbol to turn on required headers.
+string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_UNITS")
