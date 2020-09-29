@@ -18,4 +18,4 @@ set(Itertools_guard YES)
 include(ufsel/cmake/AddIncludePaths.cmake)
 
 #Define symbol to turn on required headers.
-string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_ITERTOOLSBIT_OPERATIONS")
+string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_ITERTOOLS")
