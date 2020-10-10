@@ -34,9 +34,10 @@ namespace ufsel::itertools {
 		counting_adaptor_for(std::size_t start, Iter begin, Iter end) : index_{ start }, begin_{ begin }, end_{ end } {}
 
 		using value_type = typename std::iterator_traits<Iter>::value_type;
+		using reference = typename std::iterator_traits<Iter>::reference;
 		struct end_sentinel_t {};
 
-		std::pair<std::size_t, value_type&> operator*() {
+		std::pair<std::size_t, reference&> operator*() {
 			return { index_, *begin_ };
 		}
 
