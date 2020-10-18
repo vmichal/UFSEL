@@ -47,6 +47,11 @@ namespace ufsel::bit {
 	namespace impl {
 		template<typename T>
 		constexpr bool is_sensible_integral_v = std::is_integral_v<T> && not std::is_same_v<T, bool>;
+
+		template<typename T>
+		struct type_identity {
+			using type = T; //TODO use std::type_identity
+		};
 	}
 
 	/*Returns bitwise disjunction of first argument (e.g. register value)
@@ -167,7 +172,7 @@ namespace ufsel::bit {
 	//Clears bits of 'value' using 'mask' and overwrites them with 'new_value'.
 	//Both mask and new_value are shifted by specified number of bits
 	template<typename T, typename U>
-	constexpr T modify(T value, U mask, U new_value, int shift = 0) {
+	constexpr T modify(T value, U mask, typename impl::type_identity<U>::type new_value, int shift = 0) {
 		static_assert(impl::is_sensible_integral_v<T>);
 
 		return (value & ~(mask << shift)) | (new_value << shift);
@@ -176,7 +181,7 @@ namespace ufsel::bit {
 	//Clears bits of 'value' using 'mask' and overwrites them with 'new_value' INPLACE.
 	//Both mask and new_value are shifted by specified number of bits
 	template<typename T, typename U>
-	constexpr void modify(std::reference_wrapper<T> value, U mask, U new_value, int shift = 0) {
+	constexpr void modify(std::reference_wrapper<T> value, U mask, typename impl::type_identity<U>::type new_value, int shift = 0) {
 		value.get() = modify(value.get(), mask, new_value, shift);
 	}
 
