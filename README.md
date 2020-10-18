@@ -27,19 +27,39 @@ Please **do not define macros with prefix `UFSEL_`** unless noted otherwise (sev
 
 #### Setup
 The initial setup is performed in one step:
-  - Add this repo as git submodule `git submodule add https://eforce1.feld.cvut.cz/gitlab/vomi/ufsel`
+```
+git submodule add https://eforce1.feld.cvut.cz/gitlab/vomi/ufsel
+```
 
 To make use of a specific feature to its full potential, 
 include cmake script belonging to the desired feature in your `CMakeLists.txt`.
 Add this line (or similar) to your `CMakeLists.txt` file:
-  - `include("${CMAKE_CURRENT_LIST_DIR}/ufsel/cmake/featureYouAreInterestedIn.cmake")`
+```
+include("${CMAKE_CURRENT_LIST_DIR}/ufsel/cmake/featureYouAreInterestedIn.cmake")
+```
 
-Some libraries require further configuration from the user.
+#### Library configuration
+Some libraries require further configuration by the user.<br/>
 This configuration is implemented using dedicated configuration file, whose name is passed to the library using 
 a preprocessor definition `UFSEL_CONFIGURATION_FILE`. Each library that needs such special care will state its expectations clearly, 
-so refer to individual header files to learn more.
-For example the BitOperations library expects your configuration file to define several types and values wraped by
+so refer to individual header files to learn more. Customization points will be implemented as type aliases or constants
+wrapped by a namespace corresponding to given library.<br/>
+For example the `BitOperations` library expects your configuration file to define several types and values wraped by
 namespace `::ufsel::bit`. These types inform the library - among others - about the size of target machine native word.
+The configuration may be done as follows:
+```cpp
+//File ufsel-configuration.hpp located in the application root
+#pragma once
+#include <cstdint>
+
+namespace ufsel::bit {
+	using machine_word = std::uint32_t;
+}
+```
+```cmake
+#in file toolchain.cmake
+SET(CONFIG_FILES "-DUFSEL_CONFIGURATION_FILE=\"<ufsel-configuration.hpp>\"")
+```
 
 ### Currently supported features
 
@@ -57,8 +77,14 @@ namespace `::ufsel::bit`. These types inform the library - among others - about 
  uncommitted changes. The constant `UFSEL_GIT_REPO_DIRTY` is defined to either one or zero accordingly. 
 
  Using this cmake module in your project allows you to include header `ufsel/sw_build.hpp`, which contains API to query
- the current repository state. 
- You will be looking for the following functions inside the namespace `ufsel::git`: `std::uint32_t commit_hash()` and `bool has_dirty_working_tree()`.
+ the current repository state.
+```cpp
+//Synopsis of file include/ufsel/sw_build.hpp
+namespace ufsel::git {
+	std::uint32_t commit_hash();
+	bool has_dirty_working_tree();
+}_
+```
 
  ## BitOperations
  Header only library implementing many commonly used bitwise operations using variadic function templates,
@@ -77,7 +103,7 @@ The `reference_wrapper` overload is only a syntactic sugar as can be seen from t
   - `ufsel::bit::clear(std::ref(register), 256, 128)`
 
 Functions in this module can be classified as follows:
-- Bitmask generation functions: `bit`, `bitmask_of_width`, `bitmask_between`
+- Bitmask generation functions: `bit`, `bitmask`, `bitmask_of_width`, `bitmask_between`
 - Raw memory access: `access_register`
 - Bitwise operations: `get`, `set`, `clear`, `toggle`
 - Bitfield modification and querying: `modify`, `all_set`, `all_cleared`
@@ -110,8 +136,9 @@ TODO to be filled
  TODO to be filled
 
  ## Units
- Configured by macros UFSEL_USING_UNIT_LITERALS and UFSEL_USING_UNITS. Defining them  will 
- insert a declaration `using namespace ufsel::units or ufsel::units::literals` respectivelly.
+ Configured by macros UFSEL_USING_UNIT_LITERALS and UFSEL_USING_UNITS. Defining them will 
+ insert a declaration `using namespace ufsel::units` or `ufsel::units::literals` respectivelly
+into the global namespace.<br/>
  TODO to be filled
 
 

@@ -77,6 +77,13 @@ namespace ufsel::bit {
 		return T{ 1 } << index;
 	}
 
+	//Returns bitwise disjunction of all arguments. They are converted to T before folding over |
+	template<typename T = machine_word, typename ...Args>
+	constexpr T bitmask(Args ... args) {
+		static_assert((impl::is_sensible_integral_v<Args> && ...));
+		return (T(args) | ...);
+	}
+
 	//Returns object of type T with lower 'width' bits set and the rest cleared
 	template<typename T = machine_word>
 	constexpr T bitmask_of_width(int width) {
