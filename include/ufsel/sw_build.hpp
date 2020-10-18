@@ -44,11 +44,13 @@ static_assert(UFSEL_GIT_REPO_DIRTY == 0 || UFSEL_GIT_REPO_DIRTY == 1, "Macro UFS
 namespace ufsel::git {
 
     /* Returns the first 8 hex digits of currently compiled Git commit's SHA1. */
+    [[nodiscard]]
     constexpr std::uint32_t commit_hash() {
         return FROM_HEX(UFSEL_GIT_COMMIT_HASH);
     }
 
     /* Returns true iff the currently compiled repository contains uncommited changes. */
+    [[nodiscard]]
     constexpr bool has_dirty_working_tree() {
         return UFSEL_GIT_REPO_DIRTY;
     }

@@ -37,7 +37,7 @@ namespace ufsel::itertools {
 		using reference = typename std::iterator_traits<Iter>::reference;
 		struct end_sentinel_t {};
 
-		std::pair<std::size_t, reference&> operator*() {
+		[[nodiscard]] std::pair<std::size_t, reference&> operator*() {
 			return { index_, *begin_ };
 		}
 
@@ -47,10 +47,11 @@ namespace ufsel::itertools {
 			return *this;
 		}
 
-		bool operator!=(end_sentinel_t) const { return begin_ != end_; }
 
-		counting_adaptor_for begin() const { return *this; }
-		end_sentinel_t end() const { return {}; }
+		[[nodiscard]] bool operator!=(end_sentinel_t) const { return begin_ != end_; }
+
+		[[nodiscard]] counting_adaptor_for begin() const { return *this; }
+		[[nodiscard]] end_sentinel_t end() const { return {}; }
 	};
 
 	/* Implements Python-like syntax of range based iteration.
@@ -59,10 +60,12 @@ namespace ufsel::itertools {
 	to iterate over all elements of the container whils simultaneously iterating over indices in range [start, size(container)).
 	Argument start may be omitted, in which case it defaults to zero.*/
 	template<typename Cont>
+	[[nodiscard]]
 	counting_adaptor_for<typename Cont::iterator> enumerate(Cont& cont, std::size_t start = 0) {
 		return counting_adaptor_for{ start, begin(cont), end(cont) };
 	}
 	template<typename Cont>
+	[[nodiscard]]
 	counting_adaptor_for<typename Cont::const_iterator> enumerate(Cont const& cont, std::size_t start = 0) {
 		return counting_adaptor_for{ start, begin(cont), end(cont) };
 	}

@@ -43,6 +43,7 @@ namespace ufsel::bit {
 #endif
 
 namespace ufsel::bit {
+	//TODO use C++20 [[nodiscard("Reason")]]
 
 	namespace impl {
 		template<typename T>
@@ -57,6 +58,7 @@ namespace ufsel::bit {
 	/*Returns bitwise disjunction of first argument (e.g. register value)
 	and all subsequent arguments identifying separate bits or bitfields.*/
 	template<typename T, typename ...Args>
+	[[nodiscard]]
 	constexpr T set(T value, Args ... args) {
 		static_assert(impl::is_sensible_integral_v<T>);
 		static_assert((impl::is_sensible_integral_v<Args> && ...));
@@ -72,6 +74,7 @@ namespace ufsel::bit {
 
 	//Returns an integer of type T with single bit with given index set
 	template<typename T = machine_word>
+	[[nodiscard]]
 	constexpr T bit(int index) {
 		static_assert(impl::is_sensible_integral_v<T>);
 		return T{ 1 } << index;
@@ -79,6 +82,7 @@ namespace ufsel::bit {
 
 	//Returns bitwise disjunction of all arguments. They are converted to T before folding over |
 	template<typename T = machine_word, typename ...Args>
+	[[nodiscard]]
 	constexpr T bitmask(Args ... args) {
 		static_assert((impl::is_sensible_integral_v<Args> && ...));
 		return (T(args) | ...);
@@ -86,6 +90,7 @@ namespace ufsel::bit {
 
 	//Returns object of type T with lower 'width' bits set and the rest cleared
 	template<typename T = machine_word>
+	[[nodiscard]]
 	constexpr T bitmask_of_width(int width) {
 		//We cannot use plain (1 << width) - 1, because shift by the width of type is undefined
 		//Shift by zero is well defined. See standard 7.6.7 [expr.shift]
@@ -94,6 +99,7 @@ namespace ufsel::bit {
 
 	//Returns object of type T with only bits from range [higher:lower] (inclusive) set, others cleared
 	template<typename T = machine_word>
+	[[nodiscard]]
 	constexpr T bitmask_between(int higher, int lower) {
 		int const length = higher - lower + 1;
 		return bitmask_of_width<T>(length) << lower;
@@ -101,18 +107,21 @@ namespace ufsel::bit {
 
 	//Returns reference to memory location with given address interpreted as type T
 	template<typename T = machine_word>
+	[[nodiscard]]
 	inline volatile T& access_register(std::uintptr_t reg) {
 		return *reinterpret_cast<T volatile*>(reg);
 	}
 
 	//Returns reference to given memory location interpreted as type T
 	template<typename T = machine_word>
+	[[nodiscard]]
 	inline volatile T& access_register(void volatile* reg) {
 		return *static_cast<T volatile*>(reg);
 	}
 
 	// Returns bitwise conjunction of 'value' and subsequent arguments.
 	template<typename T, typename ...Args>
+	[[nodiscard]]
 	constexpr T get(T value, Args ... args) {
 		static_assert(impl::is_sensible_integral_v<T>);
 		static_assert((impl::is_sensible_integral_v<Args> && ...));
@@ -123,6 +132,7 @@ namespace ufsel::bit {
 
 	//Returns true iff all bits specified by bitmasks are set in value
 	template<typename T, typename ...Args>
+	[[nodiscard]]
 	constexpr bool all_set(T value, Args ...bitmask) {
 		static_assert(impl::is_sensible_integral_v<T>);
 		static_assert((impl::is_sensible_integral_v<Args> && ...));
@@ -133,6 +143,7 @@ namespace ufsel::bit {
 
 	//Returns true iff all bits specified by indices are cleared in value
 	template<typename T, typename ...Args>
+	[[nodiscard]]
 	constexpr bool all_cleared(T value, Args ...bitmask) {
 		static_assert(impl::is_sensible_integral_v<T>);
 		static_assert((impl::is_sensible_integral_v<Args> && ...));
@@ -144,6 +155,7 @@ namespace ufsel::bit {
 	/*Performs bitwise disjunction of subsequent arguments (bitmasks), negates
 	the result and bitwise ands it to the first argument (e.g. a register value).*/
 	template<typename T, typename ...Args>
+	[[nodiscard]]
 	constexpr T clear(T value, Args... args) {
 		static_assert(impl::is_sensible_integral_v<T>);
 		static_assert((impl::is_sensible_integral_v<Args> && ...));
@@ -161,6 +173,7 @@ namespace ufsel::bit {
 	/*Performs bitwise disjunction of subsequent arguments (bitmasks), negates
 	the result and bitwise ands it to the first argument (e.g. a register value).*/
 	template<typename T, typename ...Args>
+	[[nodiscard]]
 	constexpr T toggle(T value, Args... args) {
 		static_assert(impl::is_sensible_integral_v<T>);
 		static_assert((impl::is_sensible_integral_v<Args> && ...));
@@ -179,6 +192,7 @@ namespace ufsel::bit {
 	//Clears bits of 'value' using 'mask' and overwrites them with 'new_value'.
 	//Both mask and new_value are shifted by specified number of bits
 	template<typename T, typename U>
+	[[nodiscard]]
 	constexpr T modify(T value, U mask, typename impl::type_identity<U>::type new_value, int shift = 0) {
 		static_assert(impl::is_sensible_integral_v<T>);
 
@@ -215,15 +229,18 @@ namespace ufsel::bit {
 			T const& value_;
 			int const start_, length_;
 
+			[[nodiscard]]
 			constexpr T unshifted() const {
 				int const end = start_ + length_ - 1;
 				return value_ & bitmask_between(end, start_);
 			}
 
+			[[nodiscard]]
 			constexpr T shifted() const {
 				return (value_ >> start_) & bitmask_of_width<T>(length_);
 			}
 
+			[[nodiscard]]
 			constexpr operator T() const {
 				return shifted();
 			}
@@ -241,15 +258,18 @@ namespace ufsel::bit {
 			T& value_;
 			int const start_, length_;
 
+			[[nodiscard]]
 			constexpr T unshifted() const {
 				int const end = start_ + length_ - 1;
 				return value_ & bitmask_between(end, start_);
 			}
 
+			[[nodiscard]]
 			constexpr T shifted() const {
 				return (value_ >> start_) & bitmask_of_width<T>(length_);
 			}
 
+			[[nodiscard]]
 			constexpr operator T() const {
 				return shifted();
 			}
