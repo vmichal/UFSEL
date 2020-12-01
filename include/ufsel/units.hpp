@@ -149,6 +149,10 @@ namespace ufsel::units {
 
 		template<typename T>
 		constexpr static Frequency fromHertz(T hz) { return { static_cast<underlying>(hz) }; }
+		template<typename T>
+		constexpr static Frequency fromKiloHertz(T kHz) { return { static_cast<underlying>(kHz*1000) }; }
+		template<typename T>
+		constexpr static Frequency fromMegaHertz(T MHz) { return { static_cast<underlying>(MHz*1'000'000) }; }
 
 		constexpr underlying toHertz() const { return raw_value; }
 
@@ -189,6 +193,8 @@ namespace ufsel::units {
 		constexpr Power operator""_kW(unsigned long long power) { return Power::fromKilowatts(power); }
 
 		constexpr Frequency operator""_Hz(unsigned long long freq) { return Frequency::fromHertz(freq); }
+		constexpr Frequency operator""_kHz(unsigned long long freq) { return Frequency::fromKiloHertz(freq); }
+		constexpr Frequency operator""_MHz(unsigned long long freq) { return Frequency::fromMegaHertz(freq); }
 
 		constexpr Duration operator""_ms(unsigned long long dur) { return Duration::fromMilliseconds(dur); }
 		constexpr Duration operator""_s(unsigned long long dur) { return Duration::fromSeconds(dur); }
