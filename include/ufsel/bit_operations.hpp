@@ -213,6 +213,10 @@ namespace ufsel::bit {
 
 		//Expression sliceable[slice{a, b}] accesses bits [a : b] of value stored in sliceable
 		constexpr slice(int higher, int lower) : start{ lower }, length{ higher - lower + 1 } {}
+
+		constexpr slice operator,(int lower) {
+			return slice(start+length-1, lower);
+		}
 	};
 
 	namespace impl {
@@ -355,3 +359,10 @@ namespace ufsel::bit {
 	sliceable_reference(T&)->sliceable_reference<T>;
 
 } //end namespace ufsel::bit
+
+namespace ufsel {
+	constexpr bit::slice operator ""_to(unsigned long long higher) {
+		int const high = static_cast<int>(higher);
+		return bit::slice{high, high};
+	}
+}
