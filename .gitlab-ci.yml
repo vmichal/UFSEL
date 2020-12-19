@@ -7,7 +7,6 @@ build:
     GIT_SUBMODULE_STRATEGY: recursive
 
   script:
-    - cd tests
     - bash ./compile_and_test.sh 1
     - bash ./compile_and_test.sh 4
 

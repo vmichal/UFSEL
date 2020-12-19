@@ -6,5 +6,5 @@ mkdir -p build
 cd build
 cmake -GNinja -DCMAKE_TOOLCHAIN_FILE=tests/stm32f$1.cmake ..
 ninja
-./UfselTest.elf
+#./UfselTest.elf
 

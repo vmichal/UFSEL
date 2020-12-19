@@ -48,27 +48,20 @@
 */
 
 /* Entry Point */
-ENTRY(Reset_Handler)
+ENTRY(main)
 
 
 /* Generate a link error if heap and stack don't fit into RAM */
 _Min_Heap_Size = 0;      /* required amount of heap. None is required right now*/
 _Min_Stack_Size = 0x800; /* required amount of stack, at least 2 KiB */
 
-/*Includes a MEMORY command defining address space available to the application*/
-INCLUDE ../API/bootloader-aware-memory-map-stm32f4.ld
+/* Specify the memory areas */
+MEMORY
+{
+Flash(rx)                : ORIGIN = 0x08000000, LENGTH = 1024K
+RAM (xrw)                : ORIGIN = 0x20000000, LENGTH = 1024K
+}
 
-bootloader_flash_start = ORIGIN(BootloaderFlash);
-bootloader_flash_end = ORIGIN(BootloaderFlash) + LENGTH(BootloaderFlash);
-
-jumpTable_start = ORIGIN(JumpTableFlash);
-jumpTable_end = ORIGIN(JumpTableFlash) + LENGTH(JumpTableFlash);
-
-available_flash_start = ORIGIN(ApplicationFlash);
-available_flash_end = ORIGIN(ApplicationFlash) + LENGTH(ApplicationFlash);
-
-ram_start = ORIGIN(RAM);
-ram_end = ORIGIN(RAM) + LENGTH(RAM);
 
 /* Highest address of the user mode stack */
 _estack = ORIGIN(RAM) + LENGTH(RAM); /* end of RAM */
@@ -78,7 +71,7 @@ SECTIONS
 {
 
   _load_isr_vector = LOADADDR(.isr_vector);
-  /* The startup code goes first into BootloaderFlash */
+  /* The startup code goes first into Flash */
   .isr_vector :
   {
     /*Cortex M3 requires the interrupt vector be aligned to 512B boundary if we wanted to relocate it. */
@@ -87,10 +80,10 @@ SECTIONS
     KEEP(*(.isr_vector)) /* Startup code */
     _eisr_vector = .;
     . = ALIGN(4);
-  } > RAM AT> BootloaderFlash
+  } > RAM AT> Flash
 
   _load_text = LOADADDR(.text);
-  /* The program code and other data goes into BootloaderFlash */
+  /* The program code and other data goes into Flash */
   .text :
   {
     . = ALIGN(4);
@@ -106,7 +99,7 @@ SECTIONS
 
     . = ALIGN(4);
     _etext = .;        /* define a global symbols at end of code */
-  } > RAM AT> BootloaderFlash
+  } > RAM AT> Flash
 
     /* .ctors .dtors are used for c++ constructors/destructors */
     .ctors :
@@ -115,7 +108,7 @@ SECTIONS
     KEEP(*(SORT(.ctors.*)))
     KEEP(*(.ctors))
     PROVIDE(__ctors_end__ = .);
-    } >BootloaderFlash
+    } >Flash
 
     .dtors :
     {
@@ -123,14 +116,14 @@ SECTIONS
     KEEP(*(SORT(.dtors.*)))
     KEEP(*(.dtors))
     PROVIDE(__dtors_end__ = .);
-    } >BootloaderFlash
+    } >Flash
 
     .executed_from_flash : {
      *(.executed_from_flash*)
-    } >BootloaderFlash
+    } >Flash
 
   _load_rodata = LOADADDR(.rodata);
-  /* Constant data goes into BootloaderFlash */
+  /* Constant data goes into Flash */
   .rodata :
   {
     . = ALIGN(4);
@@ -139,35 +132,35 @@ SECTIONS
     *(.rodata*)        /* .rodata* sections (constants, strings, etc.) */
     _erodata = .;
     . = ALIGN(4);
-  } > RAM AT> BootloaderFlash
+  } > RAM AT> Flash
 
-  .ARM.extab   : { *(.ARM.extab* .gnu.linkonce.armextab.*) } >BootloaderFlash
+  .ARM.extab   : { *(.ARM.extab* .gnu.linkonce.armextab.*) } >Flash
   .ARM : {
     __exidx_start = .;
     *(.ARM.exidx*)
     __exidx_end = .;
-  } >BootloaderFlash
+  } >Flash
 
   .preinit_array     :
   {
     PROVIDE_HIDDEN (__preinit_array_start = .);
     KEEP (*(.preinit_array*))
     PROVIDE_HIDDEN (__preinit_array_end = .);
-  } >BootloaderFlash
+  } >Flash
   .init_array :
   {
     PROVIDE_HIDDEN (__init_array_start = .);
     KEEP (*(SORT(.init_array.*)))
     KEEP (*(.init_array*))
     PROVIDE_HIDDEN (__init_array_end = .);
-  } >BootloaderFlash
+  } >Flash
   .fini_array :
   {
     PROVIDE_HIDDEN (__fini_array_start = .);
     KEEP (*(SORT(.fini_array.*)))
     KEEP (*(.fini_array*))
     PROVIDE_HIDDEN (__fini_array_end = .);
-  } >BootloaderFlash
+  } >Flash
 
   /* used by the startup to initialize data */
   _load_data = LOADADDR(.data);
@@ -182,7 +175,7 @@ SECTIONS
 
     . = ALIGN(4);
     _edata = .;        /* define a global symbol at data end */
-  } >RAM AT> BootloaderFlash
+  } >RAM AT> Flash
 
   
   /* Uninitialized data section */
@@ -211,13 +204,6 @@ SECTIONS
     . = . + _Min_Stack_Size;
     . = ALIGN(8);
   } >RAM
-
-  .jumpTableSection(NOLOAD) : 
-  {
-   . = ALIGN(4);
-   KEEP(*(jumpTableSection))
-  } > JumpTableFlash
-
 
   /* Remove information from the standard libraries */
   /DISCARD/ :

@@ -38,6 +38,6 @@ add_custom_command(
       POST_BUILD
       TARGET ${PROJECT_NAME}.elf
       WORKING_DIRECTORY ..
-      COMMAND bash ./disassemble.sh
+      COMMAND bash ./tests/disassemble.sh
 )
 
