@@ -1,0 +1,207 @@
+#pragma once
+
+/*
+ * eForce UFSEL - Utility FSE Library
+ *
+ * Written by Vojtech Michal
+ *
+ * Copyright (c) 2020 eForce FEE Prague Formula
+ *
+ * =====================================================
+ *
+ * This header file contains tests for bit operations functionality of UFSEL library
+ */
+
+#include <numeric>
+#include <functional>
+#include <array>
+#include <algorithm>
+
+#include <ufsel/bit.hpp>
+
+namespace ufsel::bit::tests {
+
+	constexpr bool test1() {
+		using namespace ufsel::bit::iter;
+		int result = 0;
+
+		for (unsigned i : make_index_iterator<1>(0b1100'0011))
+			result += i;
+
+		return result == 0 + 1 + 6 + 7;
+	}
+
+	constexpr bool test2() {
+
+		constexpr unsigned test_value = 0xcafe'babe;
+		using namespace ufsel::bit::iter;
+		using iter = bitmask_iterator<decltype(test_value)>;
+		return std::reduce(iter::begin_for(test_value), iter::end_for(test_value), static_cast<decltype(test_value)>(0), std::plus<>{}) == test_value;
+	}
+
+	constexpr auto copy_data_for_test3() {
+		using namespace ufsel::bit::iter;
+		constexpr std::uint8_t value = 0b1010'0010;
+		std::array<bool, 8> array{ {0} };
+
+		std::copy(bitmask_iterator<std::uint8_t>::begin_for(value), bitmask_iterator<std::uint8_t>::end_for(value), array.begin());
+
+		return array;
+	}
+
+	constexpr bool test3() {
+		constexpr auto array = copy_data_for_test3();
+
+		return std::index_sequence<array[0], array[1], array[2], array[3], array[4], array[5], array[6], array[7]>{};
+		return !array[0] && array[1] && !array[2] && !array[3] && !array[4] && array[5] && !array[6] && array[7];
+	}
+
+	constexpr bool test4() {
+		using namespace ufsel::bit::iter;
+		constexpr std::uint8_t value = 0b1010'0010;
+		std::array<bool, 8> array{ {0} };
+
+		auto const iterable = make_bit_iterator(value);
+
+		std::copy(iterable.begin(), iterable.end(), array.begin());
+
+		return !array[0] && array[1] && !array[2] && !array[3] && !array[4] && array[5] && !array[6] && array[7];
+	}
+
+	constexpr bool test5() {
+		return true;
+	}
+
+	constexpr bool test6() {
+		using namespace ufsel::bit::iter;
+		constexpr std::uint8_t value = 0b1010'0010;
+		std::array<bool, 8> array{ {0} };
+
+		auto const iterator = make_bit_iterator(value);
+
+		std::copy(iterator.begin(), iterator.end(), array.begin());
+
+		return !array[0] && array[1] && !array[2] && !array[3] && !array[4] && array[5] && !array[6] && array[7];
+	}
+
+	static_assert(test1());
+	static_assert(test2());
+	static_assert(test3());
+	static_assert(test4());
+	static_assert(test5());
+	static_assert(test6());
+
+	//TODO move tests of bit operations into separate file
+
+	constexpr bool test7() {
+		using namespace ::ufsel::bit;
+		return bitmask(bit(0), bit(17), bit(16), bit(4), bit(2), bit(1), bit(3), bit(0), bit(8), bit(10)) == 0b11'0000'0101'0001'1111;
+	}
+
+	constexpr bool test8() {
+		return ::ufsel::bit::bitmask(0, 1 << 31, 1 << 27, 3 << 7) == 0x88'00'01'80;
+	}
+
+	constexpr bool test9() {
+		return ::ufsel::bit::get(0xcafe'babe, 0xff, 0xff << 16) == 0x00fe'00be;
+	}
+
+	constexpr bool test10() {
+		return ::ufsel::bit::modify(0xcafe'babe, 0xff, 0xa5, 16) == 0xcaa5'babe;
+	}
+
+	constexpr bool test11() {
+		return ::ufsel::bit::clear(0xb16'b00b5, bit(21)) == 0xb14'b00b5;
+	}
+
+	constexpr bool test12() {
+		return ::ufsel::bit::modify(0xb16'b00b5, 0xf, 0xa, 24) == 0xba6'b00b5;
+	}
+
+	constexpr bool test13() {
+		return ::ufsel::bit::toggle(0xb16'b00b5, bit(23), bit(11), bit(10), bit(8)) == 0xb1e'b0db5;
+	}
+
+	constexpr bool test14() {
+		return ::ufsel::bit::toggle(0xde5d'bee5, 10, 0xf << 20) == 0xdead'beef;
+	}
+
+	static_assert(test7());
+	static_assert(test8());
+	static_assert(test9());
+	static_assert(test10());
+	static_assert(test11());
+	static_assert(test12());
+	static_assert(test13());
+	static_assert(test14());
+
+	constexpr bool test15() {
+
+		constexpr unsigned value = 0xcafe'babe;
+		return ::ufsel::bit::sliceable_value{ value } [ufsel::bit::slice{ 31,20 }] == 0xcaf;
+	}
+
+	constexpr bool test16() {
+		unsigned value = 0;
+		::ufsel::bit::sliceable_reference{ value } [ufsel::bit::slice{ 7,1 }] = 127;
+		return value == 254;
+	}
+
+	constexpr bool test17() {
+		std::uint16_t val = 0;
+		::ufsel::bit::sliceable_value s{ val };
+		s[ufsel::bit::slice{ 1,0 }] = 0xf;
+		return s == 3;
+	}
+
+	constexpr bool test18() {
+		std::int64_t i = -1;
+		::ufsel::bit::sliceable_reference ref{ i };
+		ref[63] = 0;
+		return i == std::numeric_limits<decltype(i)>::max();
+	}
+
+	constexpr bool test19() {
+		std::uint64_t j = 0x12'34'56'78'00'00'00'00;
+		using namespace ::ufsel::bit;
+		sliceable_value val{ j };
+
+		val[slice{ 15,8 }] = val[slice{ 47, 40 }];
+		return val.value() == 0x12'34'56'78'00'00'56'00;
+	}
+
+	constexpr bool test20() {
+		unsigned char c = 0;
+		using namespace ::ufsel::bit;
+
+		sliceable_reference r{ c };
+
+		r[slice{ 6,4 }] = 0b1111;
+		r[slice{ 7,6 }] = 10;
+
+		return c == 0b1011'0000;
+	}
+
+	constexpr bool test21() {
+		unsigned short s = 15;
+		using namespace ::ufsel::bit;
+
+		sliceable_value r{ s };
+
+		r[slice{ 3,0 }] = 0xd;
+		r[slice{ 1,0 }] = 18;
+
+		return r == 0xe;
+	}
+
+
+
+	static_assert(test15());
+	static_assert(test16());
+	static_assert(test17());
+	static_assert(test18());
+	static_assert(test19());
+	static_assert(test20());
+	static_assert(test21());
+
+} //end namespace ufsel::bit::tests
