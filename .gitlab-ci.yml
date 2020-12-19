@@ -1,0 +1,18 @@
+image: xorly/arm-none-eabi-gcc
+
+build:
+  stage: build
+
+  variables:
+    GIT_SUBMODULE_STRATEGY: recursive
+
+  script:
+    - cd tests
+    - bash ./compile_and_test.sh 1
+    - bash ./compile_and_test.sh 4
+
+  artifacts:
+    paths:
+      - tests/*.elf
+      - tests/*.hex
+      - tests/disasm
