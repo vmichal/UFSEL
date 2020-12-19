@@ -14,7 +14,7 @@ if(QueryRepositoryState_guard) #Include guard
 endif()
 set(QueryRepositoryState_guard YES)
 
-include(ufsel/cmake/AddIncludePaths.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/AddIncludePaths.cmake)
 
 #Define symbol to turn on required headers.
 string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_QUERY_REPOSITORY_STATE")

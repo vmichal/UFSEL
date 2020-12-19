@@ -15,7 +15,7 @@ if(Itertools_guard) #Include guard
 endif()
 set(Itertools_guard YES)
 
-include(ufsel/cmake/AddIncludePaths.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/AddIncludePaths.cmake)
 
 #Define symbol to turn on required headers.
 string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_ITERTOOLS")
