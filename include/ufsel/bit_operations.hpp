@@ -290,7 +290,7 @@ namespace ufsel::bit {
 		};
 	}
 
-	/* Wraps a value of intergal type T and exposes operator[] allowing bitwise slicing.
+	/* Wraps a value of integral type T and exposes operator[] allowing bitwise slicing.
 
 	Underlying integer is assigned during construction. It is either stored using local copy
 	or a reference, depending on the value of template parameter 'use_reference'. If a reference is used
