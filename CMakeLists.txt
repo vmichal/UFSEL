@@ -1,19 +1,19 @@
 cmake_minimum_required(VERSION 3.14)
 project(UfselTest CXX C ASM)
 
-include("${CMAKE_CURRENT_LIST_DIR}/../cmake/QueryRepositoryState.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../cmake/Itertools.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../cmake/Units.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../cmake/BitOperations.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/QueryRepositoryState.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/Itertools.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/Units.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/BitOperations.cmake")
 
 set(SRC
-        src/main.cpp
+        tests/src/main.cpp
         )
 
 add_executable(${PROJECT_NAME}.elf ${SRC} ${CAN_SRC})
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE
-        ${CMAKE_CURRENT_LIST_DIR}/../include
+        include
         )
 
 
