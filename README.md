@@ -63,7 +63,7 @@ SET(CONFIG_FILES "-DUFSEL_CONFIGURATION_FILE=\"<ufsel-configuration.hpp>\"")
 
 ### Currently supported features
 
- - **QueryRepositoryState** ... Storesh SHA256 of ompiled git commit and allows you to query state of the repository at runtime
+ - **QueryRepositoryState** ... Storesh SHA1 of ompiled git commit and allows you to query state of the repository at runtime
  - **BitOperations** ... Bit operations, integer slicing, bit iteration
  - **Itertools** ... Collection of helpers bringing Python-like syntax to C++ iteration
  - **Units** ... Collection of physical units. Defines literals, conversion operators and arithmetic.
