@@ -1,0 +1,43 @@
+cmake_minimum_required(VERSION 3.14)
+project(UfselTest CXX C ASM)
+
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/QueryRepositoryState.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/Itertools.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/Units.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/BitOperations.cmake")
+
+set(SRC
+        src/main.cpp
+        )
+
+add_executable(${PROJECT_NAME}.elf ${SRC} ${CAN_SRC})
+
+target_include_directories(${PROJECT_NAME}.elf PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/../include
+        )
+
+
+
+set(HEX_FILE ${CMAKE_BINARY_DIR}/${PROJECT_NAME}.hex)
+set(BIN_FILE ${CMAKE_BINARY_DIR}/${PROJECT_NAME}.bin)
+
+add_custom_command(
+        POST_BUILD
+        TARGET ${PROJECT_NAME}.elf
+        COMMAND ${CMAKE_OBJCOPY} -Oihex $<TARGET_FILE:${PROJECT_NAME}.elf> ${HEX_FILE}
+        # COMMAND ${CMAKE_OBJCOPY} -Obinary $<TARGET_FILE:${PROJECT_NAME}.elf> ${BIN_FILE}
+        COMMENT "Building ${HEX_FILE} \nBuilding ${BIN_FILE}")
+
+add_custom_command(
+        POST_BUILD
+        TARGET ${PROJECT_NAME}.elf
+        COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${PROJECT_NAME}.elf>
+        )
+
+add_custom_command(
+      POST_BUILD
+      TARGET ${PROJECT_NAME}.elf
+      WORKING_DIRECTORY ..
+      COMMAND bash ./disassemble.sh
+)
+
