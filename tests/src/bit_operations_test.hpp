@@ -25,7 +25,7 @@ namespace ufsel::bit::tests {
 		using namespace ufsel::bit::iter;
 		int result = 0;
 
-		for (unsigned i : make_index_iterator<1>(0b1100'0011))
+		for (unsigned i : make_index_iterator(0b1100'0011, lvl::ones))
 			result += i;
 
 		return result == 0 + 1 + 6 + 7;
@@ -36,32 +36,28 @@ namespace ufsel::bit::tests {
 		constexpr unsigned test_value = 0xcafe'babe;
 		using namespace ufsel::bit::iter;
 		using iter = bitmask_iterator<decltype(test_value)>;
-		return std::reduce(iter::begin_for(test_value), iter::end_for(test_value), static_cast<decltype(test_value)>(0), std::plus<>{}) == test_value;
+		return std::reduce(iter::begin_for(test_value), iter::end_for(test_value), 0u, std::plus<>{}) == test_value;
 	}
 
-	constexpr auto copy_data_for_test3() {
-		using namespace ufsel::bit::iter;
+
+	constexpr bool test3() {
 		constexpr std::uint8_t value = 0b1010'0010;
 		std::array<bool, 8> array{ {0} };
 
-		std::copy(bitmask_iterator<std::uint8_t>::begin_for(value), bitmask_iterator<std::uint8_t>::end_for(value), array.begin());
+		using iter = ufsel::bit::iter::bitmask_iterator<decltype(value)>;
+		std::copy(iter::begin_for(value), iter::end_for(value), array.begin());
 
-		return array;
-	}
-
-	constexpr bool test3() {
-		constexpr auto array = copy_data_for_test3();
-
-		return std::index_sequence<array[0], array[1], array[2], array[3], array[4], array[5], array[6], array[7]>{};
 		return !array[0] && array[1] && !array[2] && !array[3] && !array[4] && array[5] && !array[6] && array[7];
 	}
 
+	//TODO used for printing values of array
+	//return std::index_sequence<array[0], array[1], array[2], array[3], array[4], array[5], array[6], array[7]>{};
 	constexpr bool test4() {
 		using namespace ufsel::bit::iter;
 		constexpr std::uint8_t value = 0b1010'0010;
 		std::array<bool, 8> array{ {0} };
 
-		auto const iterable = make_bit_iterator(value);
+		auto const iterable = make_proxy_iterator(value);
 
 		std::copy(iterable.begin(), iterable.end(), array.begin());
 
@@ -74,14 +70,14 @@ namespace ufsel::bit::tests {
 
 	constexpr bool test6() {
 		using namespace ufsel::bit::iter;
-		constexpr std::uint8_t value = 0b1010'0010;
+		constexpr std::uint8_t value = 0b1010'1111;
 		std::array<bool, 8> array{ {0} };
 
-		auto const iterator = make_bit_iterator(value);
+		auto const iterator = make_proxy_iterator(value);
 
 		std::copy(iterator.begin(), iterator.end(), array.begin());
 
-		return !array[0] && array[1] && !array[2] && !array[3] && !array[4] && array[5] && !array[6] && array[7];
+		return array[0] && array[1] && array[2] && array[3] && !array[4] && array[5] && !array[6] && array[7];
 	}
 
 	static_assert(test1());

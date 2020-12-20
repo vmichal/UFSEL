@@ -126,7 +126,7 @@ namespace ufsel::bit {
 			}
 
 			constexpr difference_type index() const { return index_; }
-			constexpr argument_type const value() const { return value_; }
+			constexpr argument_type const& value() const { return value_; }
 
 			//Comparison operators
 			//TODO add asserts that compared iterators point to the same value
