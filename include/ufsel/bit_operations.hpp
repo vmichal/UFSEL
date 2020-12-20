@@ -351,6 +351,24 @@ namespace ufsel::bit {
 		using base::base;
 	};
 
+	/* Takes a reference to a register, reads its value and internally creates a sliceable_value with this initial value.
+	All bitwise accesses are forwarded to this sliceable_value which gets modified. The final value is written
+	back into the register when lifetime of this object ends (during the destructor call). */
+	template<typename T = machine_word>
+	struct sliceable_with_deffered_writeback : public sliceable_value<T> {
+
+		T& reg_reference_;
+
+		constexpr sliceable_with_deffered_writeback(T& reg) : sliceable_value<T>{reg}, reg_reference_{reg} {}
+
+		constexpr ~sliceable_with_deffered_writeback() {
+			//perform the writeback during destructor call
+			reg_reference_ = this->value();
+		}
+
+	};
+
+
 	//Deduction guides for the two specializations of sliceable
 	template<typename T>
 	sliceable_value(T)->sliceable_value<T>;

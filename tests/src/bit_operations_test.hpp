@@ -200,4 +200,18 @@ namespace ufsel::bit::tests {
 	static_assert(test20());
 	static_assert(test21());
 
+	constexpr bool test22() {
+		using namespace ufsel::bit;
+		std::uint32_t reg = 0;
+		{
+			sliceable_with_deffered_writeback sliceable = reg;
+
+			if (reg != 0) return false;
+			sliceable[2_to, 0] = 0b101;
+			if (reg != 0) return false;
+		}
+		return reg == 5;
+	}
+	static_assert(test22());
+
 } //end namespace ufsel::bit::tests
