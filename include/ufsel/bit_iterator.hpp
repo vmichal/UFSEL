@@ -29,11 +29,15 @@ namespace ufsel::bit {
 		namespace lvl {
 
 			//Iterate over set bits
-			struct ones_t { constexpr static int bit_value = 0; };
+			struct ones_t { constexpr static int bit_value = 1; };
 			//Iterate over cleared bits
-			struct zeros_t { constexpr static int bit_value = 1; };
+			struct zeros_t { constexpr static int bit_value = 0; };
 			//Iterate over all bits
 			struct all_bits_t { };
+
+			constexpr inline lvl::ones_t ones;
+			constexpr inline lvl::zeros_t zeros;
+			constexpr inline lvl::all_bits_t all_bits;
 		}
 
 		//What shall be returned:
@@ -45,6 +49,10 @@ namespace ufsel::bit {
 			struct bitmasks_t {};
 			//Return proxies to selected bits
 			struct proxy_t {};
+
+			constexpr inline ret::indices_t indices;
+			constexpr inline ret::bitmasks_t bitmasks;
+			constexpr inline ret::proxy_t proxy;
 		}
 
 		//Which direction is resired:
@@ -54,19 +62,10 @@ namespace ufsel::bit {
 			struct fromLSB_t {};
 			//Iteratation starts at the MSB and ends on the LSB
 			struct fromMSB_t {};
+
+			constexpr inline dir::fromMSB_t fromMSB;
+			constexpr inline dir::fromLSB_t fromLSB;
 		}
-
-
-		constexpr inline lvl::ones_t ones;
-		constexpr inline lvl::zeros_t zeros;
-		constexpr inline lvl::all_bits_t all_bits;
-
-		constexpr inline ret::indices_t indices;
-		constexpr inline ret::bitmasks_t bitmask;
-		constexpr inline ret::proxy_t proxy;
-
-		constexpr inline dir::fromMSB_t fromMSB;
-		constexpr inline dir::fromLSB_t fromLSB;
 
 		namespace impl {
 			template<typename T, typename ...Args>
@@ -380,23 +379,26 @@ namespace ufsel::bit {
 		return iter::impl::Iterable<true, T>{value};
 	}
 
-	template<int level, typename T>
-	constexpr auto make_index_iterator(T value) {
-		static_assert(impl::is_sensible_integral_v<T>, "Pls, gimme something sensible.");
-		static_assert(level == 0 || level == 1, "There are no more values of a single bit.");
+	template<typename T, typename rettype, typename polarity>
+	constexpr auto make_iterator(T&& value) {
+		static_assert(iter::impl::is_lvl_v<polarity>, "There are no more values of a single bit.");
+		static_assert(iter::impl::is_returnable_v<rettype>, "Supplied argument is not a tag type selecting bitmasks/idicies/proxies.");
 
-		using polarity = std::conditional_t<level, iter::lvl::ones_t, iter::lvl::zeros_t>;
-		return iterate(value) | iter::indices | polarity{};
+		return iterate(value) | rettype{} | polarity{};
 	}
 
-	template<typename T, int level = 1>
-	constexpr auto make_bit_iterator(T value) {
-		static_assert(impl::is_sensible_integral_v<T>, "Pls, gimme something sensible.");
-		static_assert(level == 0 || level == 1, "There are no more values of a single bit.");
-
-		using polarity = std::conditional_t<level, iter::lvl::ones_t, iter::lvl::zeros_t>;
-		return iterate(value) | iter::proxy | polarity{};
+	template<typename T, typename polarity>
+	constexpr auto make_index_iterator(T&& value, polarity = {}) {
+		return make_iterator<T, iter::ret::indices_t, polarity>(std::forward<T>(value));
 	}
 
+	template<typename T, typename polarity>
+	constexpr auto make_bitmask_iterator(T&& value, polarity = {}) {
+		return make_iterator<T, iter::ret::bitmasks_t, polarity>(std::forward<T>(value));
+	}
 
+	template<typename T, typename polarity = iter::lvl::all_bits_t>
+	constexpr auto make_proxy_iterator(T&& value, polarity = {}) {
+		return make_iterator<T, iter::ret::proxy_t, polarity>(std::forward<T>(value));
+	}
 } //end namespace ufsel::bit
