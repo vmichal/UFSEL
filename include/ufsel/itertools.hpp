@@ -18,6 +18,7 @@
 
 #include <cstddef>
 #include <iterator>
+#include <tuple>
 
 namespace ufsel::itertools {
 
@@ -99,5 +100,75 @@ namespace ufsel::itertools {
 	constexpr enumerated_iterable<typename Cont::const_iterator> enumerate(Cont const& cont, std::size_t start = 0) {
 		return { start, begin(cont), end(cont) };
 	}
+
+	template<typename ...Iter>
+	struct zip_iterator {
+		//Types necessary for std::iterator_traits
+
+		using iterator_category = std::input_iterator_tag;
+		using storage_type = std::tuple<Iter...>;
+		using value_type = std::tuple<typename std::iterator_traits<Iter>::reference ...>;
+		using reference = value_type&;
+		using difference_type = std::ptrdiff_t;
+
+	private:
+		template<typename Tuple, std::size_t ...ints>
+		static constexpr bool all_different(Tuple const& lhs, Tuple const& rhs, std::index_sequence<ints...>_) {
+			return ((std::get<ints>(lhs) != std::get<ints>(rhs)) && ...);
+		}
+
+		template<typename Tuple, std::size_t ...ints>
+		static constexpr void advance_iter_tuple(Tuple& tuple, std::index_sequence<ints...>_) {
+			(++std::get<ints>(tuple), ...);
+		}
+
+		template<typename Tuple, std::size_t ...ints>
+		static constexpr value_type do_dereference(Tuple const& tuple, std::index_sequence<ints...>_) {
+			return {*std::get<ints>(tuple)...};
+		}
+	public:
+		storage_type iterators_;
+
+		[[nodiscard]]
+		constexpr value_type operator*() const { return do_dereference(iterators_, std::make_index_sequence<sizeof...(Iter)>{}); }
+
+		constexpr bool operator!=(zip_iterator const & rhs) const {
+			return all_different(iterators_, rhs.iterators_, std::make_index_sequence<sizeof...(Iter)>{});
+		}
+
+		constexpr bool operator==(zip_iterator const& rhs) const {
+			return !(*this != rhs);
+		}
+
+		constexpr zip_iterator& operator++() {
+			advance_iter_tuple(iterators_, std::make_index_sequence<sizeof...(Iter)>{});
+			return *this;
+		}
+	};
+
+	template<typename ...Iter>
+	struct zipped_iterable {
+
+		std::tuple<Iter...> begins_, ends_;
+
+		[[nodiscard]]
+		constexpr zip_iterator<Iter...> begin() const { return {begins_}; }
+		constexpr zip_iterator<Iter...> end() const { return {ends_}; }
+	};
+
+	template<typename ...Conts>
+	constexpr zipped_iterable<typename Conts::const_iterator...> zip(Conts const& ...cont) {
+
+		std::tuple<typename Conts::const_iterator...> begins {cont.cbegin()...}, ends{cont.cend()...};
+		return {begins, ends};
+	}
+
+	template<typename ...Conts>
+	constexpr zipped_iterable<typename Conts::iterator...> zip(Conts & ...cont) {
+
+		std::tuple<typename Conts::iterator...> begins{ cont.begin()... }, ends{ cont.end()... };
+		return { begins, ends };
+	}
+
 
 } //end namespace ufsel::itertools

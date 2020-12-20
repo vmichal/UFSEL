@@ -42,12 +42,33 @@ namespace ufsel::itertools::tests {
 	}
 
 	constexpr bool test3() {
-		return true;
+		std::array<int, 4> array{ 15687486,867,68461,67484 };
+
+		for (auto&& [index, val] : ufsel::itertools::enumerate(array))
+			val = index;
+
+		auto const iterable = ufsel::itertools::enumerate(array);
+		auto const pair_is_same = [](std::pair<std::size_t, int&> const pair) {return static_cast<int>(pair.first) == pair.second; };
+		return std::all_of(iterable.begin(), iterable.end(), pair_is_same);
 	}
 
 	constexpr bool test4() {
-		return true;
+		std::array<int, 4> a{2,2,2,2};
+		std::array<int, 4> b{4,4,4,4};
 
+		int result = 0;
+		for (auto  [a, b] : ufsel::itertools::zip(a, b)) {
+			result += a*b;
+			++a;
+			--b;
+		}
+
+		bool const iteration_ok = result == 4 * (4*2);
+		auto const iterable = ufsel::itertools::zip(b, a);
+		bool const modification_ok = std::all_of(iterable.begin(), iterable.end(), 
+			[](std::tuple<int&, int&> const& tuple) {return std::get<0>(tuple) == std::get<1>(tuple);});
+
+		return iteration_ok && modification_ok;
 	}
 
 	constexpr bool test5() {
