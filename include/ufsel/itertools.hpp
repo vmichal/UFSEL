@@ -105,7 +105,7 @@ namespace ufsel::itertools {
 	struct zip_iterator {
 		//Types necessary for std::iterator_traits
 
-		using iterator_category = std::input_iterator_tag;
+		using iterator_category = std::bidirectional_iterator_tag;
 		using storage_type = std::tuple<Iter...>;
 		using value_type = std::tuple<typename std::iterator_traits<Iter>::reference ...>;
 		using reference = value_type&;
@@ -121,6 +121,12 @@ namespace ufsel::itertools {
 		static constexpr void advance_iter_tuple(Tuple& tuple, std::index_sequence<ints...>_) {
 			(++std::get<ints>(tuple), ...);
 		}
+
+		template<typename Tuple, std::size_t ...ints>
+		static constexpr void advance_iter_tuple_backwards(Tuple& tuple, std::index_sequence<ints...>_) {
+			(--std::get<ints>(tuple), ...);
+		}
+
 
 		template<typename Tuple, std::size_t ...ints>
 		static constexpr value_type do_dereference(Tuple const& tuple, std::index_sequence<ints...>_) {
@@ -142,6 +148,10 @@ namespace ufsel::itertools {
 
 		constexpr zip_iterator& operator++() {
 			advance_iter_tuple(iterators_, std::make_index_sequence<sizeof...(Iter)>{});
+			return *this;
+		}
+		constexpr zip_iterator& operator--() {
+			advance_iter_tuple_backwards(iterators_, std::make_index_sequence<sizeof...(Iter)>{});
 			return *this;
 		}
 	};

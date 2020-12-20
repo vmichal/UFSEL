@@ -57,10 +57,10 @@ namespace ufsel::itertools::tests {
 		std::array<int, 4> b{4,4,4,4};
 
 		int result = 0;
-		for (auto  [a, b] : ufsel::itertools::zip(a, b)) {
-			result += a*b;
-			++a;
-			--b;
+		for (auto [elem_a, elem_b] : ufsel::itertools::zip(a, b)) {
+			result += elem_a*elem_b;
+			++elem_a;
+			--elem_b;
 		}
 
 		bool const iteration_ok = result == 4 * (4*2);
