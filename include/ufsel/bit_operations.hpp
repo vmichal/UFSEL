@@ -206,6 +206,18 @@ namespace ufsel::bit {
 		value.get() = modify(value.get(), mask, new_value, shift);
 	}
 
+	//Enters blocking loop until all bits specified by 'bitmask' are set
+	template<typename T>
+	constexpr void wait_until_set(T volatile const& reg, typename impl::type_identity<T>::type bitmask) {
+		while ((reg & bitmask) != bitmask) {}
+	}
+
+	//Enters blocking loop until all bits specified by 'bitmask' are cleared
+	template<typename T>
+	void wait_until_cleared(T volatile const& reg, typename impl::type_identity<T>::type bitmask) {
+		while ((reg & bitmask) != 0) {}
+	}
+
 	/*Type used to slice integers into bitfields of custom length and position
 	Accepted by sliceable::operator[] that returns proxy to specified subsequence of bits*/
 	struct slice {

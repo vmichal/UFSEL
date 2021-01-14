@@ -402,6 +402,7 @@ Functions in this module can be classified as follows:
 - Raw memory access: `access_register`
 - Bitwise operations: `get`, `set`, `clear`, `toggle`
 - Bitfield modification and querying: `modify`, `all_set`, `all_cleared`
+- Blocking delay until some bitmask is set or cleared: 'wait_until_set', 'wait_until_cleared'
 
 Please referer to `include/ufsel/bit_operations.hpp` for documentation of individual functions.
 
