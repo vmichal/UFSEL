@@ -373,7 +373,10 @@ namespace ufsel::bit {
 
 		constexpr sliceable_with_deffered_writeback(T& reg) : sliceable_value<T>{reg}, reg_reference_{reg} {}
 
-		constexpr ~sliceable_with_deffered_writeback() {
+	#if __cplusplus > 201800
+		constexpr /*For compatibility with C++17 projects. Constexpr destructor has been added in C++20 */
+	#endif
+		~sliceable_with_deffered_writeback() {
 			//perform the writeback during destructor call
 			reg_reference_ = this->value();
 		}
