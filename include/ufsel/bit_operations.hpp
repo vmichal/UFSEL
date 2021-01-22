@@ -170,8 +170,8 @@ namespace ufsel::bit {
 		value.get() = clear(value.get(), args...);
 	}
 
-	/*Performs bitwise disjunction of subsequent arguments (bitmasks), negates
-	the result and bitwise ands it to the first argument (e.g. a register value).*/
+	/*Performs bitwise disjunction of subsequent arguments (bitmasks)
+	and xors this value with the first argument (e.g. a register value).*/
 	template<typename T, typename ...Args>
 	[[nodiscard]]
 	constexpr T toggle(T value, Args... args) {
@@ -182,8 +182,9 @@ namespace ufsel::bit {
 		return value ^ set(args...);
 	}
 
-	/*Performs bitwise disjunction of subsequent arguments (bitmasks), negates
-	the result and bitwise ands it to the first argument (e.g. a register value) INPLACE.*/
+
+	/*Performs bitwise disjunction of subsequent arguments (bitmasks)
+	and xors this value with the first argument (e.g. a register value). INPLACE*/
 	template<typename T, typename ...Args>
 	constexpr void toggle(std::reference_wrapper<T> value, Args... args) {
 		value.get() = toggle(value.get(), args...);
