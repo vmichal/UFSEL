@@ -170,6 +170,21 @@ namespace ufsel::units {
 
 	};
 
+	struct Energy : Quantity<unsigned, Energy> {
+		//internally stores energy in joules
+
+		static constexpr Energy fromJoules       (unsigned energy) { return { energy }; }
+		static constexpr Energy fromKilojoules   (unsigned energy) { return { energy * 1'000 }; }
+		static constexpr Energy fromWattHours    (unsigned energy) { return { energy * 3'600 }; }
+		static constexpr Energy fromKilowattHours(unsigned energy) { return { energy * 3'600'000 }; }
+
+		constexpr unsigned toJoules()        const { return raw_value; }
+		constexpr unsigned toKilojoules()    const { return raw_value / 1'000; }
+		constexpr unsigned toWattHours()     const { return raw_value / 3'600; }
+		constexpr    float toKilowattHours() const { return raw_value / 3'600'000.f; }
+
+	};
+
 	struct Resistance : Quantity<unsigned, Resistance> {
 		//internally stores power in ohms
 
@@ -191,6 +206,11 @@ namespace ufsel::units {
 
 		constexpr Power operator""_W(unsigned long long power) { return Power::fromWatts(power); }
 		constexpr Power operator""_kW(unsigned long long power) { return Power::fromKilowatts(power); }
+
+		constexpr Energy operator""_J  (unsigned long long energy) { return Energy::fromJoules       (energy); }
+		constexpr Energy operator""_kJ (unsigned long long energy) { return Energy::fromKilojoules   (energy); }
+		constexpr Energy operator""_Wh (unsigned long long energy) { return Energy::fromWattHours    (energy); }
+		constexpr Energy operator""_kWh(unsigned long long energy) { return Energy::fromKilowattHours(energy); }
 
 		constexpr Frequency operator""_Hz(unsigned long long freq) { return Frequency::fromHertz(freq); }
 		constexpr Frequency operator""_kHz(unsigned long long freq) { return Frequency::fromKiloHertz(freq); }
