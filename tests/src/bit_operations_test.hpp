@@ -212,6 +212,18 @@ namespace ufsel::bit::tests {
 		}
 		return reg == 5;
 	}
+
+	constexpr bool test23() {
+		using namespace ufsel;
+		std::uint32_t faultStatus = 0;
+
+		for (int const bitIndex : bit::make_index_iterator(faultStatus, bit::iter::lvl::ones)) {
+			return false; //there shall not be any iteration, since the value has all bits cleared.
+		}
+		return true;
+	}
+
 	static_assert(test22());
+	static_assert(test23());
 
 } //end namespace ufsel::bit::tests

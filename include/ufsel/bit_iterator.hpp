@@ -168,6 +168,13 @@ namespace ufsel::bit {
 		Iteratively finds the least significant bit that has value equal to 'level' and returns it throught the * operator.
 		Takes value to iterate over by value and thus modifications for the purpose of iteration do not propagate to external world.
 
+		There is a class invariant that the iterator at all times either:
+			- compares equal to an end iterator
+			- points to a bit with the desired polarity.
+		This invariant is estabilished during construstion and is reestabilished each time the iterator is advanced,
+		hence it is entirely possible that iteration ends immediatelly, when the value to be iterated contains no bits
+		with desired polarity. In such case, the iterator is advanced by the constructor until end iterator is hit.
+
 		Example:
 		for (int i : bitmask_iterator<int, 1>{0b1010'0101})
 			//do something with i
@@ -190,7 +197,9 @@ namespace ufsel::bit {
 
 			//Returns a begin iterator for iteration over bits of given value
 			[[nodiscard]] constexpr static bitmask_iterator begin_for(T value) {
-				return { underlying::begin_for(value) };
+				bitmask_iterator iter { underlying::begin_for(value) };
+				iter.estabilish_invariant_forward();
+				return iter;
 			}
 
 			//Returns an end iterator for iteration over bits of given value
@@ -198,25 +207,43 @@ namespace ufsel::bit {
 				return { underlying::end_for(value) };
 			}
 
-			constexpr auto& operator++() {
-				if constexpr (all_bits)
-					++iter_;
+		private:
+
+			//Advances the iterator until a bit with matching level is found
+			constexpr void estabilish_invariant_forward() {
+				if constexpr (all_bits) {
+					//noop because every bit must be matched
+				}
 				else {
-					for (++iter_; iter_.index() < underlying::bit_count; ++iter_)
+					for (; iter_.index() < underlying::bit_count; ++iter_)
 						if (level::bit_value == bool(iter_.get().masked_value))
 							break;
 				}
+			}
+
+			//Decreases the iterator until a bit with matching level is found
+			constexpr void estabilish_invariant_backward() {
+				if constexpr (all_bits) {
+					//noop because every bit must be matched
+				}
+				else {
+					for (; iter_.index() >= 0; --iter_)
+						if (level::bit_value == bool(iter_.get().masked_value))
+							break;
+				}
+			}
+
+		public:
+
+			constexpr auto& operator++() {
+				++iter_;
+				estabilish_invariant_forward();
 				return *this;
 			}
 
 			constexpr auto& operator--() {
-				if constexpr (all_bits)
-					++iter_;
-				else {
-					for (--iter_; iter_.index() >= 0; --iter_)
-						if (level::bit_value == bool(iter_.get().masked_value))
-							break;
-				}
+				--iter_;
+				estabilish_invariant_backward();
 				return *this;
 			}
 
