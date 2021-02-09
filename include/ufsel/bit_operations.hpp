@@ -141,7 +141,7 @@ namespace ufsel::bit {
 		return set(value, bitmask...) == value;
 	}
 
-	//Returns true iff all bits specified by indices are cleared in value
+	//Returns true iff all bits specified by bitmasks are cleared in value
 	template<typename T, typename ...Args>
 	[[nodiscard]]
 	constexpr bool all_cleared(T value, Args ...bitmask) {
@@ -150,6 +150,20 @@ namespace ufsel::bit {
 		static_assert(sizeof...(Args), "You must specify at least some bit.");
 
 		return get(value, bitmask...) == 0;
+	}
+
+	//Returns true iff any bit specified by bitmasks is set in value
+	template<typename T, typename ...Args>
+	[[nodiscard]]
+	constexpr bool any_set(T value, Args ...bitmask) {
+		return !all_cleared(value, bitmask...);
+	}
+
+	//Returns true iff any bit specified by bitmasks is cleared in value
+	template<typename T, typename ...Args>
+	[[nodiscard]]
+	constexpr bool any_cleared(T value, Args ...bitmask) {
+		return !all_set(value, bitmask...);
 	}
 
 	/*Performs bitwise disjunction of subsequent arguments (bitmasks), negates
