@@ -393,6 +393,11 @@ namespace ufsel::bit {
 	#endif
 		~sliceable_with_deffered_writeback() {
 			//perform the writeback during destructor call
+			writeback();
+		}
+
+		//Force the object to write currently stored value into the referenced memory location
+		constexpr void writeback() {
 			reg_reference_ = this->value();
 		}
 
