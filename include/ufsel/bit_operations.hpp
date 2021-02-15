@@ -101,8 +101,8 @@ namespace ufsel::bit {
 	template<typename T = machine_word>
 	[[nodiscard]]
 	constexpr T bitmask_between(int higher, int lower) {
-		int const length = higher - lower + 1;
-		return bitmask_of_width<T>(length) << lower;
+		int const width = higher - lower + 1;
+		return bitmask_of_width<T>(width) << lower;
 	}
 
 	//Returns reference to memory location with given address interpreted as type T
@@ -233,16 +233,16 @@ namespace ufsel::bit {
 		while ((reg & bitmask) != 0) {}
 	}
 
-	/*Type used to slice integers into bitfields of custom length and position
+	/*Type used to slice integers into bitfields of custom width and position
 	Accepted by sliceable::operator[] that returns proxy to specified subsequence of bits*/
 	struct slice {
-		int start, length;
+		int offset, width;
 
 		//Expression sliceable[slice{a, b}] accesses bits [a : b] of value stored in sliceable
-		constexpr slice(int higher, int lower) : start{ lower }, length{ higher - lower + 1 } {}
+		constexpr slice(int higher, int lower) : offset{ lower }, width{ higher - lower + 1 } {}
 
 		constexpr slice operator,(int lower) {
-			return slice(start+length-1, lower);
+			return slice(offset+width-1, lower);
 		}
 	};
 
@@ -335,12 +335,12 @@ namespace ufsel::bit {
 
 		//Accesses some contiguous subsequence of bits for reading only
 		[[nodiscard]] constexpr impl::bit_proxy<T> operator[](slice slice) const {
-			return impl::bit_proxy<T>{ value_, slice.start, slice.length };
+			return impl::bit_proxy<T>{ value_, slice.offset, slice.width };
 		}
 
 		//Accesses some contiguous subsequence of bits, allows mutation
 		[[nodiscard]] constexpr impl::mutable_bit_proxy<T> operator[](slice slice) {
-			return impl::mutable_bit_proxy<T>{ value_, slice.start, slice.length };
+			return impl::mutable_bit_proxy<T>{ value_, slice.offset, slice.width };
 		}
 
 		//Accesses single underlying bit, readonly
