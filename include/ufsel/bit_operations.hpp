@@ -75,7 +75,7 @@ namespace ufsel::bit {
 	//Returns an integer of type T with single bit with given index set
 	template<typename T = machine_word>
 	[[nodiscard]]
-	constexpr T bit(int index) {
+	constexpr T bit(unsigned index) {
 		static_assert(impl::is_sensible_integral_v<T>);
 		return T{ 1 } << index;
 	}
@@ -91,7 +91,7 @@ namespace ufsel::bit {
 	//Returns object of type T with lower 'width' bits set and the rest cleared
 	template<typename T = machine_word>
 	[[nodiscard]]
-	constexpr T bitmask_of_width(int width) {
+	constexpr T bitmask_of_width(unsigned width) {
 		//We cannot use plain (1 << width) - 1, because shift by the width of type is undefined
 		//Shift by zero is well defined. See standard 7.6.7 [expr.shift]
 		return ((T{ 1 } << (width - 1)) - 1) << 1 | 1;
@@ -100,8 +100,8 @@ namespace ufsel::bit {
 	//Returns object of type T with only bits from range [higher:lower] (inclusive) set, others cleared
 	template<typename T = machine_word>
 	[[nodiscard]]
-	constexpr T bitmask_between(int higher, int lower) {
-		int const width = higher - lower + 1;
+	constexpr T bitmask_between(unsigned higher, unsigned lower) {
+		unsigned const width = higher - lower + 1;
 		return bitmask_of_width<T>(width) << lower;
 	}
 
@@ -208,7 +208,7 @@ namespace ufsel::bit {
 	//Both mask and new_value are shifted by specified number of bits
 	template<typename T, typename U>
 	[[nodiscard]]
-	constexpr T modify(T value, U mask, typename impl::type_identity<U>::type new_value, int shift = 0) {
+	constexpr T modify(T value, U mask, typename impl::type_identity<U>::type new_value, unsigned shift = 0) {
 		static_assert(impl::is_sensible_integral_v<T>);
 
 		return (value & ~(mask << shift)) | (new_value << shift);
@@ -217,7 +217,7 @@ namespace ufsel::bit {
 	//Clears bits of 'value' using 'mask' and overwrites them with 'new_value' INPLACE.
 	//Both mask and new_value are shifted by specified number of bits
 	template<typename T, typename U>
-	constexpr void modify(std::reference_wrapper<T> value, U mask, typename impl::type_identity<U>::type new_value, int shift = 0) {
+	constexpr void modify(std::reference_wrapper<T> value, U mask, typename impl::type_identity<U>::type new_value, unsigned shift = 0) {
 		value.get() = modify(value.get(), mask, new_value, shift);
 	}
 
@@ -264,7 +264,7 @@ namespace ufsel::bit {
 
 			[[nodiscard]]
 			constexpr T unshifted() const {
-				int const end = start_ + length_ - 1;
+				unsigned const end = start_ + length_ - 1;
 				return value_ & bitmask_between(end, start_);
 			}
 
@@ -289,11 +289,11 @@ namespace ufsel::bit {
 		struct mutable_bit_proxy {
 			static_assert(impl::is_sensible_integral_v<T>, "Oh come on, gimme something sensible.");
 			T& value_;
-			int const start_, length_;
+			unsigned const start_, length_;
 
 			[[nodiscard]]
 			constexpr T unshifted() const {
-				int const end = start_ + length_ - 1;
+				unsigned const end = start_ + length_ - 1;
 				return value_ & bitmask_between(end, start_);
 			}
 
