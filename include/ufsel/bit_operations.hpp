@@ -317,56 +317,62 @@ namespace ufsel::bit {
 				return *this = static_cast<T>(rhs);
 			}
 		};
-		template<typename Cont>
-		struct bitset_proxy {
-			Cont const& cont_;
-			unsigned const start_, length_;
 
-			template<typename ExtractAs>
-			[[nodiscard]]
-			constexpr ExtractAs read() const {
-				static_assert(impl::is_sensible_integral_v<ExtractAs>, "Oh come on, gimme something sensible.");
+		namespace impl {
+			template<typename Cont>
+			struct bitset_proxy_base {
+				Cont & cont_;
+				unsigned const start_, length_;
 
-				using value_type = typename Cont::value_type;
-				using carry_type = std::common_type<ExtractAs, value_type>;
+				template<typename ExtractAs>
+				[[nodiscard]]
+				constexpr ExtractAs read() const {
+					static_assert(impl::is_sensible_integral_v<ExtractAs>, "Oh come on, gimme something sensible.");
+
+					using value_type = typename Cont::value_type;
+					using carry_type = typename std::common_type<ExtractAs, value_type>::type;
 
 
-				constexpr unsigned element_width = sizeof(value_type) * 8; //number of bits in one element
+					constexpr unsigned element_width = sizeof(value_type) * 8; //number of bits in one element
 
-				unsigned const last_bit = start_ + length_ - 1;
-				unsigned const last_element_offset = last_bit / element_width;
+					unsigned const last_bit = start_ + length_ - 1;
+					unsigned const last_element_offset = last_bit / element_width;
 
-				//*iter points to element where the first data to be extracted is
-				auto iter = cont_.begin() + last_element_offset;
-				unsigned const width_in_last = last_bit - last_element_offset * element_width + 1;
+					//*iter points to element where the first data to be extracted is
+					auto iter = cont_.begin() + last_element_offset;
+					unsigned const width_in_last = last_bit - last_element_offset * element_width + 1;
 
-				if (length_ <= width_in_last) { //The whole field is contained within this single element
-					//We shall read the value, shift it to the right so that the field aligns and then mask all unnecessary data
-					value_type const shifted = *iter >> (width_in_last - length_);
-					return shifted & bitmask_of_width<value_type>(length_);
+					if (length_ <= width_in_last) { //The whole field is contained within this single element
+						//We shall read the value, shift it to the right so that the field aligns and then mask all unnecessary data
+						value_type const shifted = *iter >> (width_in_last - length_);
+						return shifted & bitmask_of_width<value_type>(length_);
+					}
+
+					//Now we know that the field spans multiple elements
+					carry_type result = *iter & bitmask_of_width(width_in_last);
+
+					unsigned remaining_bits = length_ - width_in_last;
+					//Read data spanning whole elements
+					for (; remaining_bits >= element_width; remaining_bits -= element_width) {
+						--iter;
+						result = (result << element_width) | *iter;
+					}
+
+					//Read the remaining unaligned bits
+					if (remaining_bits)
+						result = (result << remaining_bits) | (*iter & bitmask_of_width<value_type>(remaining_bits));
+
+					return result;
 				}
 
-				//Now we know that the field spans multiple elements
-				carry_type result = *iter & bitmask_of_width(width_in_last);
-
-				unsigned remaining_bits = length_ - width_in_last;
-				//Read data spanning whole elements
-				for (--iter; remaining_bits >= element_width; remaining_bits -= element_width, --iter)
-					result = (result << element_width) | *iter;
-
-				//Read the remaining unaligned bits
-				if (remaining_bits)
-					result = (result << remaining_bits) | (*iter & bitmask_of_width<value_type>(remaining_bits));
-
-				return result;
-			}
-		};
+			};
+		}
 
 		template<typename Cont>
-		struct mutable_bitset_proxy {
-			Cont& cont_;
-			unsigned const start_, length_;
+		struct bitset_proxy : public impl::bitset_proxy_base<Cont const> { };
 
+		template<typename Cont>
+		struct mutable_bitset_proxy : public impl::bitset_proxy_base<Cont> {
 
 			template<typename WriteAs>
 			constexpr void write(WriteAs value) {
