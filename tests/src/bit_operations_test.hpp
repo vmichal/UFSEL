@@ -223,7 +223,18 @@ namespace ufsel::bit::tests {
 		return true;
 	}
 
+	constexpr bool test24() {
+		using namespace ufsel;
+		std::array<std::uint8_t, 4> buffer{ {0xff, 0xff, 0xff, 0xff} };
+		bit::sliceable_bitset sliceable{ buffer };
+
+		sliceable[26_to, 3].write(0x555555);
+
+		return buffer[0] == 0b1010'1111 && buffer[1] == 0b1010'1010 && buffer[2] == 0b1010'1010 && buffer[3] == 0b1111'1010;
+	}
+
 	static_assert(test22());
 	static_assert(test23());
+	static_assert(test24());
 
 } //end namespace ufsel::bit::tests
