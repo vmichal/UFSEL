@@ -314,7 +314,7 @@ namespace ufsel::bit {
 			}
 
 			constexpr proxy_type operator*() const {
-				return { this->iter_.value(), this->iter_.index(), 1 };
+				return { this->iter_.value(), static_cast<unsigned>(this->iter_.index()), 1 };
 			}
 		};
 
