@@ -543,7 +543,7 @@ namespace ufsel::bit {
 
 namespace ufsel {
 	constexpr bit::slice operator ""_to(unsigned long long higher) {
-		int const high = static_cast<int>(higher);
-		return bit::slice{high, high};
+		unsigned const high = static_cast<unsigned>(higher);
+		return bit::slice{ high, high };
 	}
 }

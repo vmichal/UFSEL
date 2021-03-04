@@ -217,7 +217,7 @@ namespace ufsel::bit::tests {
 		using namespace ufsel;
 		std::uint32_t faultStatus = 0;
 
-		for (int const bitIndex : bit::make_index_iterator(faultStatus, bit::iter::lvl::ones)) {
+		for ([[maybe_unused]] int const bitIndex : bit::make_index_iterator(faultStatus, bit::iter::lvl::ones)) {
 			return false; //there shall not be any iteration, since the value has all bits cleared.
 		}
 		return true;
