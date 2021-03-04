@@ -236,14 +236,14 @@ namespace ufsel::bit {
 	/*Type used to slice integers into bitfields of custom width and position
 	Accepted by sliceable::operator[] that returns proxy to specified subsequence of bits*/
 	struct slice {
-		int offset, width;
+		unsigned offset, width;
 
 		//Expression sliceable[slice{a, b}] accesses bits [a : b] of value stored in sliceable
-		constexpr slice(int higher, int lower) : offset{ lower }, width{ higher - lower + 1 } {}
+		constexpr slice(unsigned higher, unsigned lower) : offset{ lower }, width{ higher - lower + 1 } {}
 		template<typename Field> //Generalized constructor for implicit conversion from things that have some notion of 'width' and 'offset'
 		constexpr slice(Field && field) : offset{ field.offset }, width{ field.width } {}
 
-		constexpr slice operator,(int lower) {
+		constexpr slice operator,(unsigned lower) {
 			return slice(offset+width-1, lower);
 		}
 	};
@@ -260,7 +260,7 @@ namespace ufsel::bit {
 			static_assert(impl::is_sensible_integral_v<T>, "Oh come on, gimme something sensible.");
 
 			T const& value_;
-			int const start_, length_;
+			unsigned const start_, length_;
 
 			[[nodiscard]]
 			constexpr T unshifted() const {
@@ -346,12 +346,12 @@ namespace ufsel::bit {
 		}
 
 		//Accesses single underlying bit, readonly
-		[[nodiscard]] constexpr impl::bit_proxy<T> operator[](int index) const {
+		[[nodiscard]] constexpr impl::bit_proxy<T> operator[](unsigned index) const {
 			return this->operator[](slice{ index, index });
 		}
 
 		//Accesses single underlying bit, allows mutation
-		[[nodiscard]] constexpr impl::mutable_bit_proxy<T> operator[](int index) {
+		[[nodiscard]] constexpr impl::mutable_bit_proxy<T> operator[](unsigned index) {
 			return this->operator[](slice{ index, index });
 		}
 
