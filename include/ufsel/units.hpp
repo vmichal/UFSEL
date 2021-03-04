@@ -227,6 +227,7 @@ namespace ufsel::units {
 
 		constexpr Current operator""_A(unsigned long long current) { return Current::fromAmps(current); }
 		constexpr Current operator""_mA(unsigned long long current) { return Current::fromMilliamps(current); }
+		constexpr Current operator""_uA(unsigned long long current) { return Current::fromMicroamps(current); }
 
 		static_assert(393_V - 394_V < 0_V, "Sanity check of unit arithmetic.");
 
