@@ -313,7 +313,7 @@ namespace ufsel::bit {
 				return *this;
 			}
 
-			constexpr mutable_bit_proxy& operator=(mutable_bit_proxy<T> const& rhs) {
+			constexpr mutable_bit_proxy& operator=(mutable_bit_proxy /*This T is redundant because of injected class name*/<T> const& rhs) {
 				return *this = static_cast<T>(rhs);
 			}
 		};
@@ -364,6 +364,11 @@ namespace ufsel::bit {
 				return result;
 			}
 
+			template<typename ExtractAs>
+			[[nodiscard]]
+			constexpr operator ExtractAs() const {
+				return read<ExtractAs>();
+			}
 		};
 
 		template<typename Cont>
@@ -413,6 +418,12 @@ namespace ufsel::bit {
 				//Read the remaining unaligned bits
 				if (remaining_bits)
 					modify(std::ref(*iter), bitmask_of_width(remaining_bits), value);
+			}
+
+			template<typename WriteAs>
+			constexpr mutable_bitset_proxy& operator=(WriteAs rhs) {
+				write(rhs);
+				return *this;
 			}
 		};
 
@@ -512,6 +523,7 @@ namespace ufsel::bit {
 	template<typename T>
 	sliceable_reference(T&)->sliceable_reference<T>;
 
+	//TODO document this
 	template<typename Cont>
 	struct sliceable_bitset {
 		using value_type = typename Cont::value_type;
