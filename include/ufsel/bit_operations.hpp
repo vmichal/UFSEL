@@ -543,12 +543,12 @@ namespace ufsel::bit {
 		}
 
 		//Accesses single underlying bit, readonly
-		[[nodiscard]] constexpr impl::bit_proxy<Cont> operator[](unsigned index) const {
+		[[nodiscard]] constexpr impl::bitset_proxy<Cont> operator[](unsigned index) const {
 			return this->operator[](slice{ index, index });
 		}
 
 		//Accesses single underlying bit, allows mutation
-		[[nodiscard]] constexpr impl::mutable_bit_proxy<Cont> operator[](unsigned index) {
+		[[nodiscard]] constexpr impl::mutable_bitset_proxy<Cont> operator[](unsigned index) {
 			return this->operator[](slice{ index, index });
 		}
 
