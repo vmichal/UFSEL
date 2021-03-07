@@ -114,6 +114,18 @@ namespace ufsel::units {
 		constexpr int toTenthDegC() const { return raw_value; }
 	};
 
+	/*Simple structure for transforming voltage to units of illumination (lux)  */
+	struct Light : Quantity<unsigned long int, Light> {
+		//Stores values in units of lux
+
+		//Illuminance maximum value
+		constexpr static uint32_t direct_sunlight_illuminance = 75000;
+
+		template<typename T> 
+		constexpr static Light fromLux(T illumination) { return { static_cast<underlying>(illumination) }; }
+
+	};
+
 	/* Stores duration information within the codebase. Allows arithmetic operations like plain ints, but contains
 		information about the unit and thus shall be prefered. */
 	template<typename T>
@@ -228,6 +240,8 @@ namespace ufsel::units {
 		constexpr Current operator""_A(unsigned long long current) { return Current::fromAmps(current); }
 		constexpr Current operator""_mA(unsigned long long current) { return Current::fromMilliamps(current); }
 		constexpr Current operator""_uA(unsigned long long current) { return Current::fromMicroamps(current); }
+
+		constexpr Light operator""_lx(unsigned long long illuminantion) { return Light::fromLux(illuminantion); }
 
 		static_assert(393_V - 394_V < 0_V, "Sanity check of unit arithmetic.");
 
