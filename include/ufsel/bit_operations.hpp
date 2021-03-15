@@ -244,9 +244,24 @@ namespace ufsel::bit {
 		explicit constexpr slice(Field && field) : offset{ field.offset }, width{ field.width } {}
 
 		constexpr slice operator,(unsigned lower) {
+			//Enables the syntax (12_to, 9) for creating slices with specific bounds
 			return slice(offset+width-1, lower);
 		}
+
+		constexpr unsigned lower() const { return offset; }
+		constexpr unsigned higher() const { return offset + width - 1; }
 	};
+
+	//Moves the slice object to the "left/right" in terms of bit indices. Internal offset member is
+	//increased so that the slice object points to higer bits.
+	constexpr slice operator<<(slice s, int offset) {
+		s.offset += offset;
+		return s;
+	}
+	constexpr slice operator>>(slice s, int offset) {
+		s.offset -= offset;
+		return s;
+	}
 
 	namespace impl {
 
