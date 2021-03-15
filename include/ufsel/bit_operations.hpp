@@ -241,7 +241,7 @@ namespace ufsel::bit {
 		//Expression sliceable[slice{a, b}] accesses bits [a : b] of value stored in sliceable
 		constexpr slice(unsigned higher, unsigned lower) : offset{ lower }, width{ higher - lower + 1 } {}
 		template<typename Field> //Generalized constructor for implicit conversion from things that have some notion of 'width' and 'offset'
-		constexpr slice(Field && field) : offset{ field.offset }, width{ field.width } {}
+		explicit constexpr slice(Field && field) : offset{ field.offset }, width{ field.width } {}
 
 		constexpr slice operator,(unsigned lower) {
 			return slice(offset+width-1, lower);
