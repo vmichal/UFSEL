@@ -134,19 +134,19 @@ namespace ufsel::bit::tests {
 	constexpr bool test15() {
 
 		constexpr unsigned value = 0xcafe'babe;
-		return ::ufsel::bit::sliceable_value{ value } [ufsel::bit::slice{ 31,20 }] == 0xcaf;
+		return ::ufsel::bit::sliceable_value{ value } [31_to, 20 ] == 0xcaf;
 	}
 
 	constexpr bool test16() {
 		unsigned value = 0;
-		::ufsel::bit::sliceable_reference{ value } [ufsel::bit::slice{ 7,1 }] = 127;
+		::ufsel::bit::sliceable_reference{ value } [ 7_to, 1 ] = 127;
 		return value == 254;
 	}
 
 	constexpr bool test17() {
 		std::uint16_t val = 0;
 		::ufsel::bit::sliceable_value s{ val };
-		s[ufsel::bit::slice{ 1,0 }] = 0xf;
+		s[1_to,0 ] = 0xf;
 		return s == 3;
 	}
 
@@ -162,7 +162,7 @@ namespace ufsel::bit::tests {
 		using namespace ::ufsel::bit;
 		sliceable_value val{ j };
 
-		val[slice{ 15,8 }] = val[slice{ 47, 40 }];
+		val[ 15_to, 8 ] = val[ 47_to, 40 ];
 		return val.value() == 0x12'34'56'78'00'00'56'00;
 	}
 
@@ -172,8 +172,8 @@ namespace ufsel::bit::tests {
 
 		sliceable_reference r{ c };
 
-		r[slice{ 6,4 }] = 0b1111;
-		r[slice{ 7,6 }] = 10;
+		r[6_to, 4] = 0b1111;
+		r[7_to, 6] = 10;
 
 		return c == 0b1011'0000;
 	}
@@ -184,8 +184,8 @@ namespace ufsel::bit::tests {
 
 		sliceable_value r{ s };
 
-		r[slice{ 3,0 }] = 0xd;
-		r[slice{ 1,0 }] = 18;
+		r[3_to, 0] = 0xd;
+		r[1_to, 0] = 18;
 
 		return r == 0xe;
 	}
