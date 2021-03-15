@@ -367,9 +367,14 @@ namespace ufsel::bit {
 
 				unsigned remaining_bits = length_ - width_in_last;
 				//Read data spanning whole elements
-				for (; remaining_bits >= element_width; remaining_bits -= element_width) {
-					--iter;
-					result = (result << element_width) | *iter;
+				if constexpr (sizeof(result) > sizeof(value_type)) {
+					//Only in this case is it not UB to shift result by element_width. Good thing is that it actually is not normally required.
+					//If this branch gets discarded, we can be sure that sizeof(result) <= sizeof(value_type) and hence at most two read 
+					//accesses are sufficient to read the complete unaligned data.
+					for (; remaining_bits >= element_width; remaining_bits -= element_width) {
+						--iter;
+						result = (result << element_width) | *iter;
+					}
 				}
 
 				//Read the remaining unaligned bits
@@ -401,7 +406,7 @@ namespace ufsel::bit {
 				static_assert(impl::is_sensible_integral_v<WriteAs>, "Oh come on, gimme something sensible.");
 
 				using value_type = typename Cont::value_type;
-				using carry_type = std::common_type<WriteAs, value_type>;
+				std::common_type_t<WriteAs, value_type> carry = value;
 
 				constexpr unsigned element_width = sizeof(value_type) * 8; //number of bits in one element
 
@@ -413,26 +418,35 @@ namespace ufsel::bit {
 				unsigned const width_in_first = element_width - offset_in_first;
 
 				if (length_ <= width_in_first) {//The whole field is contained within this single element
-					modify(std::ref(*iter), bitmask_of_width(length_), value, offset_in_first);
+					modify(std::ref(*iter), bitmask_of_width(length_), carry, offset_in_first);
 					return; //We can return because it was already written
 				}
 
 				//Now we know that the field spans multiple elements.
 				//Write bits in the first (unaligned) element
-				modify(std::ref(*iter), bitmask_of_width(width_in_first), value, offset_in_first);
-				value >>= width_in_first;
+				modify(std::ref(*iter), bitmask_of_width(width_in_first), carry, offset_in_first);
+				carry >>= width_in_first;
+				++iter;
 
 				unsigned remaining_bits = length_ - width_in_first;
-				//Write data spanning whole elements
-				for (++iter; remaining_bits >= element_width; remaining_bits -= element_width, ++iter) {
-					*iter = value;
-					value >>= element_width;
+
+				//Shifting T by sizeof(T) is UB, therefore we have to distinguish two cases
+				if constexpr (sizeof(carry) > sizeof(value_type)) {
+					//If sizeof(carry) <= element_width, it would be guaranteed that the value does not span more than 2 elements. Since we have already
+					//written at least one bit in the previous element, we are sure that remaining_bits < element_width.
+					//In the other case, we may need to enter a forloop so that all data is written
+
+					//Write data spanning whole elements
+					for (; remaining_bits >= element_width; remaining_bits -= element_width, ++iter) {
+						*iter = carry;
+						carry >>= element_width;
+					}
 				}
 
 
-				//Read the remaining unaligned bits
+				//Write the remaining unaligned bits
 				if (remaining_bits)
-					modify(std::ref(*iter), bitmask_of_width(remaining_bits), value);
+					modify(std::ref(*iter), bitmask_of_width(remaining_bits), carry);
 			}
 
 			template<typename WriteAs>
