@@ -341,7 +341,7 @@ namespace ufsel::bit {
 			template<typename ExtractAs>
 			[[nodiscard]]
 			constexpr ExtractAs read() const {
-				static_assert(impl::is_sensible_integral_v<ExtractAs>, "Oh come on, gimme something sensible.");
+				static_assert(std::is_integral_v<ExtractAs>, "Oh come on, gimme something sensible.");
 
 				using value_type = typename Cont::value_type;
 				using carry_type = typename std::common_type<ExtractAs, value_type>::type;
@@ -356,7 +356,7 @@ namespace ufsel::bit {
 				auto iter = cont_.begin() + last_element_offset;
 				unsigned const width_in_last = last_bit - last_element_offset * element_width + 1;
 
-				if (length_ <= width_in_last) { //The whole field is contained within this single element
+				if (length_ <= width_in_last) { //The whole field is contained within this single element. Handles boolean access as well
 					//We shall read the value, shift it to the right so that the field aligns and then mask all unnecessary data
 					value_type const shifted = *iter >> (width_in_last - length_);
 					return shifted & bitmask_of_width<value_type>(length_);
