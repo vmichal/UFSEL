@@ -115,7 +115,7 @@ namespace ufsel::units {
 	};
 
 	/*Simple structure for transforming voltage to units of illumination (lux)  */
-	struct Light : Quantity<unsigned long int, Light> {
+	struct Light : Quantity<unsigned, Light> {
 		//Stores values in units of lux
 
 		//Illuminance maximum value
@@ -123,6 +123,10 @@ namespace ufsel::units {
 
 		template<typename T> 
 		constexpr static Light fromLux(T illumination) { return { static_cast<underlying>(illumination) }; }
+
+		constexpr unsigned toLux() const { return raw_value; }
+		template<typename T>
+		constexpr T percentIlluminance() const { return static_cast<T>(toLux()) * 100 / direct_sunlight_illuminance; }
 
 	};
 
