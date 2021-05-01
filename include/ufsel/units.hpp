@@ -12,7 +12,7 @@
  * This header file wraps types and functions manipulating physical units - temperatures, voltages etc.
  */
 
-#if !defined(UFSEL_ITERTOOLS)
+#if !defined(UFSEL_UNITS)
 #error You must not include this file without including the Units cmake module. 
 #endif
 
