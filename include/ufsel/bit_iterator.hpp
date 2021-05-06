@@ -349,7 +349,8 @@ namespace ufsel::bit {
 				static_assert(is_returnable_v<Returnable>, "Incorrect type supplied.");
 				static_assert(is_lvl_v<Polarity>, "Incorrect type supplied.");
 
-				using typename IteratorChoice<T, Polarity, Returnable, use_reference>::Iter;
+				using iterator = typename IteratorChoice<T, Polarity, Returnable, use_reference>::Iter;
+				using const_iterator = iterator;
 				using storage_type = std::conditional_t<use_reference, std::reference_wrapper<T>, T>;
 
 				storage_type value_;
@@ -357,16 +358,16 @@ namespace ufsel::bit {
 
 				constexpr auto begin() const {
 					if constexpr (std::is_same_v<Direction, dir::fromLSB_t>)
-						return Iter::begin_for(value_);
+						return iterator::begin_for(value_);
 					else
-						return std::make_reverse_iterator(Iter::end_for(value_));
+						return std::make_reverse_iterator(iterator::end_for(value_));
 				}
 
 				constexpr auto end() const {
 					if constexpr (std::is_same_v<Direction, dir::fromLSB_t>)
-						return Iter::end_for(value_);
+						return iterator::end_for(value_);
 					else
-						return std::make_reverse_iterator(Iter::begin_for(value_));
+						return std::make_reverse_iterator(iterator::begin_for(value_));
 				}
 			};
 
@@ -385,6 +386,23 @@ namespace ufsel::bit {
 				else if constexpr (is_direction_v<Direction>)
 					return Iterable<use_reference, T, Polarity, Returnable, NewStuff>{lhs.value_};
 
+			}
+
+			template<bool use_reference, typename T, typename Polarity, typename Returnable, typename Direction>
+			constexpr auto begin(Iterable<use_reference, T, Polarity, Returnable, Direction>& iter) {
+				return iter.begin();
+			}
+			template<bool use_reference, typename T, typename Polarity, typename Returnable, typename Direction>
+			constexpr auto begin(Iterable<use_reference, T, Polarity, Returnable, Direction> const& iter) {
+				return iter.begin();
+			}
+			template<bool use_reference, typename T, typename Polarity, typename Returnable, typename Direction>
+			constexpr auto end(Iterable<use_reference, T, Polarity, Returnable, Direction>& iter) {
+				return iter.end();
+			}
+			template<bool use_reference, typename T, typename Polarity, typename Returnable, typename Direction>
+			constexpr auto end(Iterable<use_reference, T, Polarity, Returnable, Direction> const& iter) {
+				return iter.end();
 			}
 
 		} //end namespace impl
