@@ -49,10 +49,13 @@ namespace ufsel::bit {
 			struct bitmasks_t {};
 			//Return proxies to selected bits
 			struct proxy_t {};
+			//Return structure {index, mask}
+			struct index_mask_struct_t {};
 
 			constexpr inline ret::indices_t indices;
 			constexpr inline ret::bitmasks_t bitmasks;
 			constexpr inline ret::proxy_t proxy;
+			constexpr inline ret::index_mask_struct_t indices_and_masks{};
 		}
 
 		//Which direction is resired:
@@ -78,7 +81,7 @@ namespace ufsel::bit {
 			constexpr bool is_direction_v = is_one_of_v<std::remove_reference_t<T>, dir::fromLSB_t, dir::fromMSB_t>;
 
 			template<typename T>
-			constexpr bool is_returnable_v = is_one_of_v<std::remove_reference_t<T>, ret::bitmasks_t, ret::indices_t, ret::proxy_t>;
+			constexpr bool is_returnable_v = is_one_of_v<std::remove_reference_t<T>, ret::bitmasks_t, ret::indices_t, ret::proxy_t, ret::index_mask_struct_t>;
 		}
 
 		/* Random access iterator traversing the low level bitwise representation of given integral value.
@@ -341,9 +344,16 @@ namespace ufsel::bit {
 				using Iter = proxy_iterator<T, Polarity, use_reference>;
 			};
 
+			template<typename T, typename Polarity, bool use_reference>
+			struct IteratorChoice<T, Polarity, ret::index_mask_struct_t, use_reference> {
+				static_assert(std::is_same_v<Polarity, lvl::all_bits_t>,
+					"It is currently not supported to iterate over only set or only cleared bits with bit_iterator.");
+				using Iter = bit_iterator<T, use_reference>;
+			};
+
 			//Metaclass propagating though the chain of pipe operators 
 			//Exposes begin and end iterators to given value. Type of iterators is selected based on user's wish
-			template<bool use_reference, typename T, typename Polarity = lvl::ones_t, typename Returnable = ret::indices_t, typename Direction = dir::fromLSB_t>
+			template<bool use_reference, typename T, typename Polarity = lvl::all_bits_t, typename Returnable = ret::index_mask_struct_t, typename Direction = dir::fromLSB_t>
 			struct Iterable : IteratorChoice<T, Polarity, Returnable, use_reference> {
 				static_assert(is_direction_v<Direction>, "Incorrect type supplied.");
 				static_assert(is_returnable_v<Returnable>, "Incorrect type supplied.");
@@ -432,12 +442,12 @@ namespace ufsel::bit {
 		return iterate(value) | rettype{} | polarity{};
 	}
 
-	template<typename T, typename polarity>
+	template<typename T, typename polarity = iter::lvl::all_bits_t>
 	constexpr auto make_index_iterator(T&& value, polarity = {}) {
 		return make_iterator<T, iter::ret::indices_t, polarity>(std::forward<T>(value));
 	}
 
-	template<typename T, typename polarity>
+	template<typename T, typename polarity = iter::lvl::all_bits_t>
 	constexpr auto make_bitmask_iterator(T&& value, polarity = {}) {
 		return make_iterator<T, iter::ret::bitmasks_t, polarity>(std::forward<T>(value));
 	}
@@ -445,5 +455,10 @@ namespace ufsel::bit {
 	template<typename T, typename polarity = iter::lvl::all_bits_t>
 	constexpr auto make_proxy_iterator(T&& value, polarity = {}) {
 		return make_iterator<T, iter::ret::proxy_t, polarity>(std::forward<T>(value));
+	}
+
+	template<typename T, typename polarity = iter::lvl::all_bits_t>
+	constexpr auto make_structured_iterator(T&& value) {
+		return make_iterator<T, iter::ret::index_mask_struct_t, polarity>(std::forward<T>(value));
 	}
 } //end namespace ufsel::bit
