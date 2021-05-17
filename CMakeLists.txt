@@ -4,6 +4,7 @@ project(UfselTest CXX C ASM)
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/QueryRepositoryState.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/Itertools.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/Units.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/Functional.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/BitOperations.cmake")
 
 set(SRC

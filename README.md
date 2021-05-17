@@ -449,6 +449,9 @@ TODO to be filled
  ## Itertools
  TODO to be filled
 
+ ## Functional
+TODO to be filled
+
  ## Units
  Configured by macros UFSEL_USING_UNIT_LITERALS and UFSEL_USING_UNITS. Defining them will 
  insert a declaration `using namespace ufsel::units` or `ufsel::units::literals` respectivelly
