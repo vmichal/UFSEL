@@ -243,13 +243,13 @@ namespace ufsel::bit {
 		template<typename Field> //Generalized constructor for implicit conversion from things that have some notion of 'width' and 'offset'
 		explicit constexpr slice(Field && field) : offset{ field.offset }, width{ field.width } {}
 
-		constexpr slice operator,(unsigned lower) {
+		[[nodiscard]] constexpr slice operator,(unsigned lower) {
 			//Enables the syntax (12_to, 9) for creating slices with specific bounds
 			return slice(lower, offset + 1 - lower);
 		}
 
-		constexpr unsigned lower() const { return offset; }
-		constexpr unsigned higher() const { return offset + width - 1; }
+		[[nodiscard]] constexpr unsigned lower() const { return offset; }
+		[[nodiscard]] constexpr unsigned higher() const { return offset + width - 1; }
 	};
 
 	//Moves the slice object to the "left/right" in terms of bit indices. Internal offset member is
