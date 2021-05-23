@@ -1,0 +1,71 @@
+#pragma once
+
+/*
+ * eForce UFSEL - Utility FSE Library
+ *
+ * Written by Vojtech Michal
+ *
+ * Copyright (c) 2021 eForce FEE Prague Formula
+ *
+ * =====================================================
+ *
+ * This header defines a portable assertion mechanism for use within the rest of this library as well
+ * as in other projects using the UFSEL library.
+ */
+
+#if !defined(UFSEL_ASSERT)
+#error You must not include this file without including the BitOperations cmake module.
+#endif
+
+
+/*
+ * Library configuration
+ *
+ * If you don't provide any file via the UFSEL_CONFIGURATION_FILE macro, library falls back to default configuration.
+ */
+#if !defined(UFSEL_CONFIGURATION_FILE)
+#pragma message "You did not supply configuration file to UFSEL. Using default configuration."
+
+namespace ufsel::assertion {
+	constexpr bool enableAssert = true;
+	constexpr bool breakInFailedAssert = false;
+
+	[[noreturn]] void assertionFailedHandler() {
+		for (;;);
+	}
+}
+
+#else
+//This line includes your configuration file.
+//It must contain namespace ::ufsel::assertion wrapping all functions, types and constants required by this library (listed above)
+#include UFSEL_CONFIGURATION_FILE
+
+#endif
+
+namespace ufsel::assertion {
+
+	inline void assert_fun(const bool condition, const char *const where, const char *const func, int line) {
+		if constexpr (enableAssert) {
+			if (!condition) {
+				if constexpr (breakInFailedAssert)
+					__asm("BKPT");
+				assertionFailedHandler();
+			}
+		}
+	}
+
+
+	[[noreturn]]
+	inline void assert_unreachable_fun(const char *const where, const char *const func, int line) {
+		if constexpr (enableAssert) {
+			if constexpr (breakInFailedAssert)
+				__asm("BKPT");
+			assertionFailedHandler();
+		}
+	}
+}
+
+#define assert_unreachable() ufsel::assertion::assert_unreachable_fun(__FILE__, __func__, __LINE__)
+#define assert(cond) ufsel::assertion::assert_fun(cond, __FILE__, __func__, __LINE__)
+
+
