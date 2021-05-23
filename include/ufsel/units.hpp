@@ -43,13 +43,13 @@ namespace ufsel::units {
 			return { static_cast<underlying>(-raw_value) };
 		}
 
-		constexpr Derived  operator+ (Derived rhs) const { return { static_cast<underlying>(raw_value + rhs.raw_value) }; }
-		constexpr Derived  operator- (Derived rhs) const { return { static_cast<underlying>(raw_value - rhs.raw_value) }; }
+		constexpr Derived  operator+ (Derived rhs) const { return {{ static_cast<underlying>(raw_value + rhs.raw_value) }}; }
+		constexpr Derived  operator- (Derived rhs) const { return {{ static_cast<underlying>(raw_value - rhs.raw_value) }}; }
 		constexpr Derived& operator+=(Derived rhs) { raw_value += rhs.raw_value; return static_cast<Derived&>(*this); }
 		constexpr Derived& operator-=(Derived rhs) { raw_value -= rhs.raw_value; return static_cast<Derived&>(*this); }
 
-		template<typename Scalar> constexpr friend Derived operator* (Scalar s, Quantity q) { return { static_cast<underlying>(q.raw_value * s) }; }
-		template<typename Scalar> constexpr friend Derived operator* (Quantity q, Scalar s) { return { static_cast<underlying>(q.raw_value * s) }; }
+		template<typename Scalar> constexpr friend Derived operator* (Scalar s, Quantity q) { return {{ static_cast<underlying>(q.raw_value * s) }}; }
+		template<typename Scalar> constexpr friend Derived operator* (Quantity q, Scalar s) { return {{ static_cast<underlying>(q.raw_value * s) }}; }
 
 		template<typename Scalar> constexpr std::enable_if_t<std::is_arithmetic_v<Scalar>, Derived>
 			operator/ (Scalar s) const { return { static_cast<underlying>(raw_value / s) }; }
@@ -63,9 +63,9 @@ namespace ufsel::units {
 	struct InformationSize : public Quantity<std::uint32_t, InformationSize> {
 		//Internally stores storage size in bytes
 
-		constexpr static InformationSize fromBytes(underlying bytes) { return { bytes }; }
-		constexpr static InformationSize fromKibiBytes(underlying KiB) { return { KiB << 10 }; }
-		constexpr static InformationSize fromMebiBytes(underlying MiB) { return { MiB << 20 }; }
+		constexpr static InformationSize fromBytes  (underlying bytes) { return {{ bytes }}; }
+		constexpr static InformationSize fromKibiBytes(underlying KiB) { return {{ KiB << 10 }}; }
+		constexpr static InformationSize fromMebiBytes(underlying MiB) { return {{ MiB << 20 }}; }
 
 		constexpr underlying toBytes()     const { return raw_value; }
 		constexpr underlying toKibiBytes() const { return raw_value >> 10; }
@@ -76,8 +76,8 @@ namespace ufsel::units {
 		//Internally stores voltage in microvolts
 
 		template<typename T>
-		constexpr static Voltage fromVolts(T volts) { return { static_cast<underlying>(volts * 1'000'000) }; }
-		constexpr static Voltage fromMillivolts(underlying millivolts) { return { millivolts * 1000 }; }
+		constexpr static Voltage fromVolts(T volts) { return {{ static_cast<underlying>(volts * 1'000'000) }}; }
+		constexpr static Voltage fromMillivolts(underlying millivolts) { return {{ millivolts * 1000 }}; }
 
 		//Used in AMS (and possibly LVB ?)
 		constexpr static Voltage fromBMSFormat(underlying ADC_value) {
@@ -87,7 +87,7 @@ namespace ufsel::units {
 			where V_ref is apparently 2,5V. BMS therefore feed data in format 1000 mV ~ 13 107 raw. */
 
 			int const raw = static_cast<std::int64_t>(ADC_value) * 5'000'000 / 65535;
-			return { raw };
+			return {{ raw }};
 		}
 
 
@@ -102,9 +102,9 @@ namespace ufsel::units {
 		//Internally stores current in microamperes
 
 		template<typename T>
-		constexpr static Current fromAmps(T amps) { return { static_cast<underlying>(amps * 1'000'000) }; }
-		constexpr static Current fromMilliamps(int milliamps) { return { milliamps * 1'000 }; }
-		constexpr static Current fromMicroamps(int micro) { return { micro }; }
+		constexpr static Current fromAmps(T amps) { return {{ static_cast<underlying>(amps * 1'000'000) }}; }
+		constexpr static Current fromMilliamps(int milliamps) { return {{ milliamps * 1'000 }}; }
+		constexpr static Current fromMicroamps(int micro) { return {{ micro }}; }
 
 		constexpr int   toMicroamps() const { return raw_value; }
 		constexpr int   toMilliamps() const { return raw_value / 1000; }
@@ -118,7 +118,7 @@ namespace ufsel::units {
 		//Internally stores temperature in tenths of degree centigrade
 
 		template<typename T>
-		constexpr static Temperature fromDegC(T degrees) { return { static_cast<underlying>(degrees * 10) }; }
+		constexpr static Temperature fromDegC(T degrees) { return {{ static_cast<underlying>(degrees * 10) }}; }
 
 		constexpr int toDegC() const { return raw_value / 10; }
 		constexpr int toTenthDegC() const { return raw_value; }
@@ -132,7 +132,7 @@ namespace ufsel::units {
 		constexpr static uint32_t direct_sunlight_illuminance = 75000;
 
 		template<typename T> 
-		constexpr static Light fromLux(T illumination) { return { static_cast<underlying>(illumination) }; }
+		constexpr static Light fromLux(T illumination) { return {{ static_cast<underlying>(illumination) }}; }
 
 		constexpr unsigned toLux() const { return raw_value; }
 		template<typename T>
@@ -146,9 +146,9 @@ namespace ufsel::units {
 	struct GenericDuration : Quantity<T, GenericDuration<T>> {
 		//Internally stores duration in milliseconds
 
-		constexpr static GenericDuration fromMilliseconds(unsigned millis) { return { millis }; }
-		constexpr static GenericDuration fromSeconds(unsigned seconds) { return { seconds * 1'000 }; }
-		constexpr static GenericDuration fromMinutes(unsigned minutes) { return { minutes * (1'000 * 60) }; }
+		constexpr static GenericDuration fromMilliseconds(unsigned millis) { return {{ millis }}; }
+		constexpr static GenericDuration fromSeconds(unsigned seconds) { return {{ seconds * 1'000 }}; }
+		constexpr static GenericDuration fromMinutes(unsigned minutes) { return {{ minutes * (1'000 * 60) }}; }
 
 		constexpr T     toMilliseconds() const { return this->raw_value; }
 		constexpr float      toSeconds() const { return this->raw_value / 1000.0f; }
@@ -174,11 +174,11 @@ namespace ufsel::units {
 		//internally stores frequency in hertz
 
 		template<typename T>
-		constexpr static Frequency fromHertz(T hz) { return { static_cast<underlying>(hz) }; }
+		constexpr static Frequency fromHertz(T hz) { return {{ static_cast<underlying>(hz) }}; }
 		template<typename T>
-		constexpr static Frequency fromKiloHertz(T kHz) { return { static_cast<underlying>(kHz*1000) }; }
+		constexpr static Frequency fromKiloHertz(T kHz) { return {{ static_cast<underlying>(kHz*1000) }}; }
 		template<typename T>
-		constexpr static Frequency fromMegaHertz(T MHz) { return { static_cast<underlying>(MHz*1'000'000) }; }
+		constexpr static Frequency fromMegaHertz(T MHz) { return {{ static_cast<underlying>(MHz*1'000'000) }}; }
 
 		constexpr underlying toHertz() const { return raw_value; }
 
@@ -188,8 +188,8 @@ namespace ufsel::units {
 	struct Power : Quantity<unsigned, Power> {
 		//internally stores power in watts
 
-		static constexpr Power fromWatts(unsigned power) { return { power }; }
-		static constexpr Power fromKilowatts(unsigned power) { return { power * 1'000 }; }
+		static constexpr Power fromWatts(unsigned power) { return { {power} }; }
+		static constexpr Power fromKilowatts(unsigned power) { return {{ power * 1'000 }}; }
 
 		constexpr unsigned toWatts() const { return raw_value; }
 		constexpr unsigned toKilowatts() const { return raw_value / 1'000; }
@@ -199,10 +199,10 @@ namespace ufsel::units {
 	struct Energy : Quantity<unsigned, Energy> {
 		//internally stores energy in joules
 
-		static constexpr Energy fromJoules       (unsigned energy) { return { energy }; }
-		static constexpr Energy fromKilojoules   (unsigned energy) { return { energy * 1'000 }; }
-		static constexpr Energy fromWattHours    (unsigned energy) { return { energy * 3'600 }; }
-		static constexpr Energy fromKilowattHours(unsigned energy) { return { energy * 3'600'000 }; }
+		static constexpr Energy fromJoules       (unsigned energy) { return {{ energy }}; }
+		static constexpr Energy fromKilojoules   (unsigned energy) { return {{ energy * 1'000 }}; }
+		static constexpr Energy fromWattHours    (unsigned energy) { return {{ energy * 3'600 }}; }
+		static constexpr Energy fromKilowattHours(unsigned energy) { return {{ energy * 3'600'000 }}; }
 
 		constexpr unsigned toJoules()        const { return raw_value; }
 		constexpr unsigned toKilojoules()    const { return raw_value / 1'000; }
@@ -214,9 +214,9 @@ namespace ufsel::units {
 	struct Resistance : Quantity<unsigned, Resistance> {
 		//internally stores power in ohms
 
-		static constexpr Resistance fromOhms(unsigned power) { return { power }; }
-		static constexpr Resistance fromKiloohms(unsigned power) { return { power * 1'000 }; }
-		static constexpr Resistance fromMegaohms(unsigned power) { return { power * 1'000'000 }; }
+		static constexpr Resistance fromOhms(unsigned power) { return { {power} }; }
+		static constexpr Resistance fromKiloohms(unsigned power) { return { {power * 1'000} }; }
+		static constexpr Resistance fromMegaohms(unsigned power) { return { {power * 1'000'000} }; }
 
 		constexpr unsigned toOhms() const { return raw_value; }
 		constexpr unsigned toKiloohms() const { return raw_value / 1'000; }
