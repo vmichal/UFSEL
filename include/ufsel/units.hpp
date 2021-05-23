@@ -31,12 +31,12 @@ namespace ufsel::units {
 		using underlying = Storage;
 		underlying raw_value;
 
-		constexpr bool operator< (Derived rhs) const { return raw_value < rhs.raw_value; }
-		constexpr bool operator> (Derived rhs) const { return raw_value > rhs.raw_value; }
-		constexpr bool operator==(Derived rhs) const { return raw_value == rhs.raw_value; }
-		constexpr bool operator!=(Derived rhs) const { return raw_value != rhs.raw_value; }
-		constexpr bool operator>=(Derived rhs) const { return raw_value >= rhs.raw_value; }
-		constexpr bool operator<=(Derived rhs) const { return raw_value <= rhs.raw_value; }
+		constexpr friend bool operator< (Derived lhs, Derived rhs) { return lhs.raw_value < rhs.raw_value; }
+		constexpr friend bool operator> (Derived lhs, Derived rhs) { return lhs.raw_value > rhs.raw_value; }
+		constexpr friend bool operator==(Derived lhs, Derived rhs) { return lhs.raw_value == rhs.raw_value; }
+		constexpr friend bool operator!=(Derived lhs, Derived rhs) { return lhs.raw_value != rhs.raw_value; }
+		constexpr friend bool operator>=(Derived lhs, Derived rhs) { return lhs.raw_value >= rhs.raw_value; }
+		constexpr friend bool operator<=(Derived lhs, Derived rhs) { return lhs.raw_value <= rhs.raw_value; }
 
 		constexpr Derived operator- () const {
 			static_assert(std::is_signed_v<underlying>, "Underlying type must be signed to apply unary minus operator.");
