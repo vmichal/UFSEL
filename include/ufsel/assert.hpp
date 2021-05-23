@@ -33,6 +33,10 @@ namespace ufsel::assertion {
 	[[noreturn]] void assertionFailedHandler() {
 		for (;;);
 	}
+
+	[[noreturn]] void unreachableCodeHandler() {
+		for (;;);
+	}
 }
 
 #else
@@ -60,12 +64,14 @@ namespace ufsel::assertion {
 		if constexpr (enableAssert) {
 			if constexpr (breakInFailedAssert)
 				__asm("BKPT");
-			assertionFailedHandler();
+			unreachableCodeHandler();
 		}
 	}
 }
 
-#define assert_unreachable() ufsel::assertion::assert_unreachable_fun(__FILE__, __func__, __LINE__)
-#define assert(cond) ufsel::assertion::assert_fun(cond, __FILE__, __func__, __LINE__)
-
+//Bring assert to the global namespace if the user asked us to.
+#if defined UFSEL_USING_ASSERT
+	#define assert_unreachable() ufsel::assertion::assert_unreachable_fun(__FILE__, __func__, __LINE__)
+	#define assert(cond) ufsel::assertion::assert_fun(cond, __FILE__, __func__, __LINE__)
+#endif
 
