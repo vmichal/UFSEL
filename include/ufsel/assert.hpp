@@ -33,11 +33,11 @@ namespace ufsel::assertion {
         // The expected function signature for "assertion failed" and "unreachable code reached" callbacks (Exposition only):
         using assertionHandlerFun = void(*)(char const * const file, char const * const function, int line);
 
-	[[noreturn]] void assertionFailedHandler(char const * const file, char const * const function, int line) {
+	[[noreturn]] inline void assertionFailedHandler(char const * const file, char const * const function, int line) {
 		for (;;);
 	}
 
-	[[noreturn]] void unreachableCodeHandler(char const * const file, char const * const function, int line) {
+	[[noreturn]] inline void unreachableCodeHandler(char const * const file, char const * const function, int line) {
 		for (;;);
 	}
 }
