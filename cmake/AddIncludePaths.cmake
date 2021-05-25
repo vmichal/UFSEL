@@ -14,4 +14,4 @@ if (IncludePathAdded)
 endif()
 set(IncludePathAdded YES)
 
-include_directories(ufsel/include)
+include_directories(SYSTEM ufsel/include)
