@@ -14,7 +14,7 @@
  */
 
 #if !defined(UFSEL_ASSERT)
-#error You must not include this file without including the BitOperations cmake module.
+#error You must not include this file without including the Assert cmake module.
 #endif
 
 
@@ -30,11 +30,14 @@ namespace ufsel::assertion {
 	constexpr bool enableAssert = true;
 	constexpr bool breakInFailedAssert = false;
 
-	[[noreturn]] void assertionFailedHandler() {
+        // The expected function signature for "assertion failed" and "unreachable code reached" callbacks (Exposition only):
+        using assertionHandlerFun = void(*)(char const * const file, char const * const function, int line);
+
+	[[noreturn]] void assertionFailedHandler(char const * const file, char const * const function, int line) {
 		for (;;);
 	}
 
-	[[noreturn]] void unreachableCodeHandler() {
+	[[noreturn]] void unreachableCodeHandler(char const * const file, char const * const function, int line) {
 		for (;;);
 	}
 }
@@ -48,23 +51,23 @@ namespace ufsel::assertion {
 
 namespace ufsel::assertion {
 
-	inline void assert_fun(const bool condition, const char *const where, const char *const func, int line) {
+	inline void assert_fun(const bool condition, const char *const file, const char *const func, int line) {
 		if constexpr (enableAssert) {
 			if (!condition) {
 				if constexpr (breakInFailedAssert)
 					__asm("BKPT");
-				assertionFailedHandler();
+				assertionFailedHandler(file, func, line);
 			}
 		}
 	}
 
 
 	[[noreturn]]
-	inline void assert_unreachable_fun(const char *const where, const char *const func, int line) {
+	inline void assert_unreachable_fun(const char *const file, const char *const func, int line) {
 		if constexpr (enableAssert) {
 			if constexpr (breakInFailedAssert)
 				__asm("BKPT");
-			unreachableCodeHandler();
+			unreachableCodeHandler(file, func, line);
 		}
 	}
 }
