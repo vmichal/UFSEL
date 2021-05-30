@@ -78,18 +78,7 @@ namespace ufsel::units {
 		template<typename T>
 		constexpr static Voltage fromVolts(T volts) { return {{ static_cast<underlying>(volts * 1'000'000) }}; }
 		constexpr static Voltage fromMillivolts(underlying millivolts) { return {{ millivolts * 1000 }}; }
-
-		//Used in AMS (and possibly LVB ?)
-		constexpr static Voltage fromBMSFormat(underlying ADC_value) {
-			/* Please, refer to section 7.3.3.4 VSENSE Input Channels in https://www.ti.com/lit/ds/slusc51c/slusc51c.pdf
-
-			According to datasheet: raw values convert to volts using the formula V_cell = 2 * V_ref / 65535 * READ_ADC_VALUE,
-			where V_ref is apparently 2,5V. BMS therefore feed data in format 1000 mV ~ 13 107 raw. */
-
-			int const raw = static_cast<std::int64_t>(ADC_value) * 5'000'000 / 65535;
-			return {{ raw }};
-		}
-
+		constexpr static Voltage fromMicrovolts(underlying uV) { return {{ uV }}; }
 
 		constexpr underlying toMicrovolts() const { return raw_value; }
 		constexpr underlying toMillivolts() const { return raw_value / 1000; }
