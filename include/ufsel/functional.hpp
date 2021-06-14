@@ -18,6 +18,7 @@
 
 #include <type_traits>
 #include <functional>
+#include <tuple>
 
 namespace ufsel::functional {
 
@@ -29,10 +30,13 @@ namespace ufsel::functional {
 
 		Callback callback_;
 		std::tuple<Args...> args_;
+		bool active_ = true; //always enabled by default
 
 	public:
 		call_at_scope_exit(Callback && c, Args &&... args) : callback_{std::forward<Callback>(c)}, args_{std::forward<Args>(args)...} {}
-		~call_at_scope_exit() { std::apply(callback_, args_); }
+		~call_at_scope_exit() { if (active_) std::apply(callback_, args_); }
+
+		void enable(bool do_enable) { active_ = do_enable; }
 	};
 
 
