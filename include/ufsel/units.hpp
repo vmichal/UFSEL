@@ -213,7 +213,20 @@ namespace ufsel::units {
 
 	};
 
+	struct Pressure : Quantity<unsigned, Pressure> {
+		//internally stores pressure in pascals
+
+		static constexpr Pressure fromPascals(unsigned pa) { return { pa }; }
+		static constexpr Pressure fromKilopascals(unsigned kpa) { return { kpa * 1000 }; }
+
+		constexpr unsigned toPascals() const { return raw_value; }
+		constexpr unsigned toKilopascals() const { return raw_value / 1000; }
+	};
+
 	namespace literals {
+
+		constexpr Pressure operator""_Pa(unsigned long long pa) { return Pressure::fromPascals(pa); }
+		constexpr Pressure operator""_KPa(unsigned long long kpa) { return Pressure::fromKilopascals(kpa); }
 
 		constexpr Resistance operator""_Ohm(unsigned long long resistance) { return Resistance::fromOhms(resistance); }
 		constexpr Resistance operator""_kOhm(unsigned long long resistance) { return Resistance::fromKiloohms(resistance); }
