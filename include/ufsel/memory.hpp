@@ -45,6 +45,11 @@ namespace ufsel::memory {
 		struct rebind {
 			using other = StaticAllocator<U, N>;
 		};
+
+		//Since static allocators hold all elements inside internal storage, two distinct allocators are never equal.
+		// Comparison is therefore performed address-wise.
+		bool operator==(StaticAllocator const &rhs) { return this == &rhs; }
+		bool operator!=(StaticAllocator const &rhs) { return this != &rhs; }
 	};
 
 
