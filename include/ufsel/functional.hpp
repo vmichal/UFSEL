@@ -22,6 +22,10 @@
 
 namespace ufsel::functional {
 
+	constexpr auto always_true = []{ return true;};
+	constexpr auto always_false = []{ return false;};
+	constexpr auto noop = []{ };
+
 	/*Accepts a callable and an optional list of arguments and performs such invocation when the object's lifetime ends.
 	Useful for cleanup routines, as destructors are guaranteed to be executed at the end of scope. */
 	template<typename Callback, typename ...Args>
@@ -38,6 +42,6 @@ namespace ufsel::functional {
 
 		void enable(bool do_enable) { active_ = do_enable; }
 	};
-
+	
 
 } //end namespace ufsel::functional
