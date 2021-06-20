@@ -19,6 +19,7 @@
 
 #include <type_traits>
 #include <limits>
+#include <climits>
 #include <iterator>
 #include <utility>
 #include <cstdint>
@@ -82,14 +83,22 @@ namespace ufsel::bit {
 		static_assert((impl::is_sensible_integral_v<Args> && ...));
 		return (T(args) | ...);
 	}
+	// Returns object of type T with lower 'width' bits set and the rest cleared.
+	// Does not check for pathological case with width==0 (invokes UB)
+	template<typename T = machine_word>
+	[[nodiscard]]
+	constexpr T bitmask_of_width_unchecked(unsigned width) {
+		return ((T{ 1 } << (width - 1)) - 1) << 1 | 1;
+	}
 
 	//Returns object of type T with lower 'width' bits set and the rest cleared
 	template<typename T = machine_word>
 	[[nodiscard]]
 	constexpr T bitmask_of_width(unsigned width) {
+		if (width == 0) return 0; //handle pathological case
 		//We cannot use plain (1 << width) - 1, because shift by the width of type is undefined
 		//Shift by zero is well defined. See standard 7.6.7 [expr.shift]
-		return ((T{ 1 } << (width - 1)) - 1) << 1 | 1;
+		return bitmask_of_width_unchecked(width);
 	}
 
 	//Returns object of type T with only bits from range [higher:lower] (inclusive) set, others cleared
