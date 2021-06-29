@@ -22,8 +22,8 @@
 
 namespace ufsel::functional {
 
-	constexpr auto always_true = []{ return true;};
-	constexpr auto always_false = []{ return false;};
+	constexpr auto always_true = []{ return true; };
+	constexpr auto always_false = []{ return false; };
 	constexpr auto noop = []{ };
 
 	/*Accepts a callable and an optional list of arguments and performs such invocation when the object's lifetime ends.
@@ -37,7 +37,7 @@ namespace ufsel::functional {
 		bool active_ = true; //always enabled by default
 
 	public:
-		call_at_scope_exit(Callback && c, Args &&... args) : callback_{std::forward<Callback>(c)}, args_{std::forward<Args>(args)...} {}
+		explicit call_at_scope_exit(Callback && c, Args &&... args) : callback_{std::forward<Callback>(c)}, args_{std::forward<Args>(args)...} {}
 		~call_at_scope_exit() { if (active_) std::apply(callback_, args_); }
 
 		void enable(bool do_enable) { active_ = do_enable; }
