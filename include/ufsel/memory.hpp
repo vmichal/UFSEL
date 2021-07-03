@@ -29,15 +29,15 @@ namespace ufsel::memory {
 		using value_type = T;
 
 		T* allocate(std::size_t size) {
-			assert(!already_allocated_ && "Must not allocate from this allocator multiple times! Memory fragmentation would occur.");
-			assert(size <= N && "Cannot allocate that many elements!");
+			UFSEL_ASSERT_INTERNAL(!already_allocated_ && "Must not allocate from this allocator multiple times! Memory fragmentation would occur.");
+			UFSEL_ASSERT_INTERNAL(size <= N && "Cannot allocate that many elements!");
 			already_allocated_ = true;
 			return reinterpret_cast<T*>(buffer_);
 		}
 
 		void deallocate(void * ptr, std::size_t n) {
-			assert(ptr == buffer_);
-			assert(already_allocated_);
+			UFSEL_ASSERT_INTERNAL(ptr == buffer_);
+			UFSEL_ASSERT_INTERNAL(already_allocated_);
 			already_allocated_ = false;
 		}
 

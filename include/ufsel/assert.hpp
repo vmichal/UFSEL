@@ -72,6 +72,8 @@ namespace ufsel::assertion {
 	}
 }
 
+#define UFSEL_ASSERT_INTERNAL(cond) ufsel::assertion::assert_fun(cond, __FILE__, __func__, __LINE__)
+
 //Bring assert to the global namespace if the user asked us to.
 #if defined UFSEL_USING_ASSERT
 	#define assert_unreachable() ufsel::assertion::assert_unreachable_fun(__FILE__, __func__, __LINE__)
