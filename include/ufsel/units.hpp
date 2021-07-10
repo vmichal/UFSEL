@@ -200,16 +200,16 @@ namespace ufsel::units {
 
 	};
 
-	struct Resistance : Quantity<unsigned, Resistance> {
+	struct Resistance : Quantity<signed, Resistance> {
 		//internally stores power in ohms
 
-		static constexpr Resistance fromOhms(unsigned power) { return { {power} }; }
-		static constexpr Resistance fromKiloohms(unsigned power) { return { {power * 1'000} }; }
-		static constexpr Resistance fromMegaohms(unsigned power) { return { {power * 1'000'000} }; }
+		static constexpr Resistance fromOhms(signed power) { return { {power} }; }
+		static constexpr Resistance fromKiloohms(signed power) { return { {power * 1'000} }; }
+		static constexpr Resistance fromMegaohms(signed power) { return { {power * 1'000'000} }; }
 
-		constexpr unsigned toOhms() const { return raw_value; }
-		constexpr unsigned toKiloohms() const { return raw_value / 1'000; }
-		constexpr unsigned toMegaohms() const { return raw_value / 1'000'000; }
+		constexpr signed toOhms() const { return raw_value; }
+		constexpr signed toKiloohms() const { return raw_value / 1'000; }
+		constexpr signed toMegaohms() const { return raw_value / 1'000'000; }
 
 	};
 
