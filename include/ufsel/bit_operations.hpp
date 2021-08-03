@@ -24,6 +24,7 @@
 #include <utility>
 #include <cstdint>
 #include <functional>
+#include <bit>
  /*
   * Library configuration
   *
@@ -260,6 +261,13 @@ namespace ufsel::bit {
 
 		[[nodiscard]] constexpr unsigned lower() const { return offset; }
 		[[nodiscard]] constexpr unsigned higher() const { return offset + width - 1; }
+
+		// Takes an integer containing a single block of set bits (e.g. a mask for some field in a MCU peripheral register)
+		// and returns bit::slice corresponding to said bits.
+		template<typename T>
+		static constexpr slice for_mask(T value) {
+			return slice(std::countr_zero(value), std::popcount(value));
+		}
 	};
 
 	//Moves the slice object to the "left/right" in terms of bit indices. Internal offset member is

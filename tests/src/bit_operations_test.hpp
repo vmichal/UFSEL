@@ -247,4 +247,19 @@ namespace ufsel::bit::tests {
 	static_assert(test24());
 	static_assert(test25());
 
+	constexpr bool test26() {
+		auto const slice = slice::for_mask(bitmask_of_width(8) << 3);
+		return slice.offset == 3 && slice.width == 8;
+	}
+
+	constexpr bool test27() {
+		auto const slice = slice::for_mask(bitmask_of_width(17) << 12);
+		return slice.offset == 12 && slice.width == 17;
+	}
+
+	static_assert(test26());
+	static_assert(test27());
+
+
+
 } //end namespace ufsel::bit::tests
