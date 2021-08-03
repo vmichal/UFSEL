@@ -240,17 +240,23 @@ namespace ufsel::bit {
 	/*Type used to slice integers into bitfields of custom width and position
 	Accepted by sliceable::operator[] that returns proxy to specified subsequence of bits*/
 	struct slice {
+		// Helper type allowing more type safe construction of bit::slice.
+		// By using the upper_bound, using half-constructed bit::slices is avoided
+		struct slice_upper_bound {
+			unsigned upper;
+
+			[[nodiscard]] constexpr slice operator,(unsigned lower) const {
+				//Enables the syntax (12_to, 9) for creating slices with specific bounds
+				return slice(lower, upper + 1 - lower);
+			}
+		};
+
 		unsigned offset, width;
 
 		//Expression sliceable[slice{start, num}] accesses bits [start+num-1 : start] of value stored in sliceable
 		constexpr slice(unsigned offset, unsigned width) : offset{ offset}, width{ width } {}
 		template<typename Field> //Generalized constructor for implicit conversion from things that have some notion of 'width' and 'offset'
 		explicit constexpr slice(Field && field) : offset{ field.offset }, width{ field.width } {}
-
-		[[nodiscard]] constexpr slice operator,(unsigned lower) {
-			//Enables the syntax (12_to, 9) for creating slices with specific bounds
-			return slice(lower, offset + 1 - lower);
-		}
 
 		[[nodiscard]] constexpr unsigned lower() const { return offset; }
 		[[nodiscard]] constexpr unsigned higher() const { return offset + width - 1; }
@@ -595,8 +601,7 @@ namespace ufsel::bit {
 } //end namespace ufsel::bit
 
 namespace ufsel {
-	constexpr bit::slice operator ""_to(unsigned long long higher) {
-		unsigned const high = static_cast<unsigned>(higher);
-		return bit::slice{ high, 0 };
+	constexpr bit::slice::slice_upper_bound operator ""_to(unsigned long long higher) {
+		return bit::slice::slice_upper_bound{static_cast<unsigned>(higher)};
 	}
 }
