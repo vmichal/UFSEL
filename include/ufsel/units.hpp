@@ -201,7 +201,7 @@ namespace ufsel::units {
 	};
 
 	struct Resistance : Quantity<signed, Resistance> {
-		//internally stores power in ohms
+		//internally stores power in ohms (as signed, since we need to calculate deltas in AMS)
 
 		static constexpr Resistance fromOhms(signed power) { return { {power} }; }
 		static constexpr Resistance fromKiloohms(signed power) { return { {power * 1'000} }; }
@@ -211,6 +211,19 @@ namespace ufsel::units {
 		constexpr signed toKiloohms() const { return raw_value / 1'000; }
 		constexpr signed toMegaohms() const { return raw_value / 1'000'000; }
 
+	};
+
+	struct Capacity : Quantity<signed, Capacity> {
+		// Internally stores capacity in nanofarads
+
+		static constexpr Capacity fromNanofarads(signed nF) { return {{nF}}; }
+		static constexpr Capacity fromMicrofarads(signed uF) { return {{uF * 1'000}}; }
+		static constexpr Capacity fromMillifarads(signed mF) { return {{mF * 1'000'000}}; }
+
+		constexpr signed toNanofarads() const { return raw_value; }
+		constexpr signed toMicrofarads() const { return raw_value / 1'000; }
+		constexpr signed toMillifarads() const { return raw_value / 1'000'000; }
+		constexpr float toFarads() const { return raw_value / 1'000'000'000.0f; }
 	};
 
 	struct Pressure : Quantity<unsigned, Pressure> {
@@ -256,6 +269,10 @@ namespace ufsel::units {
 		constexpr Current operator""_A(unsigned long long current) { return Current::fromAmps(current); }
 		constexpr Current operator""_mA(unsigned long long current) { return Current::fromMilliamps(current); }
 		constexpr Current operator""_uA(unsigned long long current) { return Current::fromMicroamps(current); }
+
+		constexpr Capacity operator""_nF(unsigned long long capacity) { return Capacity::fromNanofarads( capacity); }
+		constexpr Capacity operator""_uF(unsigned long long capacity) { return Capacity::fromMicrofarads(capacity); }
+		constexpr Capacity operator""_mF(unsigned long long capacity) { return Capacity::fromMillifarads(capacity); }
 
 		constexpr Light operator""_lx(unsigned long long illuminantion) { return Light::fromLux(illuminantion); }
 
