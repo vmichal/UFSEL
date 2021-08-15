@@ -174,14 +174,14 @@ namespace ufsel::units {
 		constexpr Duration period() const { return Duration::fromMilliseconds(1'000 / raw_value); }
 	};
 
-	struct Power : Quantity<unsigned, Power> {
+	struct Power : Quantity<signed, Power> {
 		//internally stores power in watts
 
-		static constexpr Power fromWatts(unsigned power) { return { {power} }; }
-		static constexpr Power fromKilowatts(unsigned power) { return {{ power * 1'000 }}; }
+		static constexpr Power fromWatts(signed power) { return { {power} }; }
+		static constexpr Power fromKilowatts(signed power) { return {{ power * 1'000 }}; }
 
-		constexpr unsigned toWatts() const { return raw_value; }
-		constexpr unsigned toKilowatts() const { return raw_value / 1'000; }
+		constexpr signed toWatts() const { return raw_value; }
+		constexpr signed toKilowatts() const { return raw_value / 1'000; }
 
 	};
 
