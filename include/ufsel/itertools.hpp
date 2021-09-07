@@ -92,15 +92,15 @@ namespace ufsel::itertools {
 	Argument start may be omitted, in which case it defaults to zero.*/
 	template<typename Cont>
 	[[nodiscard]]
-	constexpr auto enumerate(Cont& cont, std::size_t start = 0) -> enumerated_iterable<decltype(std::begin(cont))> {
-		// TODO allow ADL of (c)begin/(c)end. Hindered by the trailing return type - where do I put the using statement?
-		return { start, std::begin(cont), std::end(cont) };
+	constexpr auto enumerate(Cont& cont, std::size_t start = 0) {
+		using std::begin, std::end;
+		return enumerated_iterable<decltype(begin(cont))>{ start, begin(cont), end(cont) };
 	}
 	template<typename Cont>
 	[[nodiscard]]
-	constexpr auto enumerate(Cont const& cont, std::size_t start = 0) -> enumerated_iterable<decltype(std::cbegin(cont))>{
-		// TODO allow ADL of (c)begin/(c)end. Hindered by the trailing return type - where do I put the using statement?
-		return { start, std::cbegin(cont), std::cend(cont) };
+	constexpr auto enumerate(Cont const& cont, std::size_t start = 0) {
+		using std::cbegin, std::cend;
+		return enumerated_iterable<decltype(cbegin(cont))>{ start, cbegin(cont), cend(cont) };
 	}
 
 	template<typename ...Iter>
