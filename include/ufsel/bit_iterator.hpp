@@ -346,10 +346,16 @@ namespace ufsel::bit {
 
 			template<typename T, typename Polarity, bool use_reference>
 			struct IteratorChoice<T, Polarity, ret::index_mask_struct_t, use_reference> {
-				static_assert(std::is_same_v<Polarity, lvl::all_bits_t>,
-					"It is currently not supported to iterate over only set or only cleared bits with bit_iterator.");
 				using Iter = bit_iterator<T, use_reference>;
 			};
+
+			template<typename T, typename Polarity, typename Returnable, bool use_reference>
+			constexpr bool validate_iterator_choice(IteratorChoice<T, Polarity, Returnable, use_reference>) {
+				constexpr bool problem = !std::is_same_v<Polarity, lvl::all_bits_t> && std::is_same_v<Returnable, ret::index_mask_struct_t>;
+				static_assert(!problem, "It is currently not supported to iterate over only set or only cleared bits with bit_iterator (iterating over indices and mask simultaneously).");
+				return not problem;
+			}
+
 
 			//Metaclass propagating though the chain of pipe operators 
 			//Exposes begin and end iterators to given value. Type of iterators is selected based on user's wish
@@ -359,7 +365,8 @@ namespace ufsel::bit {
 				static_assert(is_returnable_v<Returnable>, "Incorrect type supplied.");
 				static_assert(is_lvl_v<Polarity>, "Incorrect type supplied.");
 
-				using iterator = typename IteratorChoice<T, Polarity, Returnable, use_reference>::Iter;
+				using IterChoice = IteratorChoice<T, Polarity, Returnable, use_reference>;
+				using iterator = typename IterChoice::Iter;
 				using const_iterator = iterator;
 				using storage_type = std::conditional_t<use_reference, std::reference_wrapper<T>, T>;
 
@@ -367,6 +374,7 @@ namespace ufsel::bit {
 				constexpr Iterable(storage_type val) : value_{ val } {}
 
 				constexpr auto begin() const {
+					static_assert(validate_iterator_choice(IterChoice{}), "Given iterator choice is not valid!");
 					if constexpr (std::is_same_v<Direction, dir::fromLSB_t>)
 						return iterator::begin_for(value_);
 					else
