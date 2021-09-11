@@ -21,7 +21,9 @@
 #include <limits>
 #include <climits>
 #include <iterator>
+#include <bitset>
 #include <utility>
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <bit>
@@ -474,6 +476,69 @@ namespace ufsel::bit {
 			}
 		};
 
+		template<typename T>
+		struct is_specialization_of_bitset : std::false_type {};
+
+		template<std::size_t N>
+		struct is_specialization_of_bitset<std::bitset<N>> : std::true_type {};
+
+		template<typename T>
+		struct bitset_size { };
+
+		template<std::size_t N>
+		struct bitset_size<std::bitset<N>> {
+			constexpr static std::size_t value = N;
+		};
+
+		constexpr std::array integer_widths {8,16,32,64};
+
+		template<std::size_t N>
+		concept is_valid_integer_width = std::ranges::find(impl::integer_widths, N) != std::end(impl::integer_widths);
+
+		template<typename T>
+		struct underlying_type_for_bitset { };
+
+		template<std::size_t N> requires is_valid_integer_width<N>
+		struct underlying_type_for_bitset<std::bitset<N>>{
+		private:
+			static constexpr auto deduce_storage_type() {
+				constexpr std::size_t width = N;
+
+				if constexpr (width == 8)
+					return std::uint8_t{0};
+				else if constexpr (width == 16)
+					return std::uint16_t{0};
+				else if constexpr (width == 32)
+					return std::uint32_t{0};
+				else if constexpr (width == 64)
+					return std::uint64_t{0};
+				else
+					return; //results in deduction of void, shall not be reached (protected by the concept above)
+			}
+		public:
+			using type = decltype(deduce_storage_type());
+		};
+
+		template<bool use_reference, typename T>
+		struct deduce_sliceable_storage_type_for {
+			using type = std::conditional_t<use_reference, std::reference_wrapper<T>, T>;
+		};
+
+		template<bool use_reference, std::size_t N>
+		struct deduce_sliceable_storage_type_for<use_reference, std::bitset<N>> {
+			static_assert(not use_reference, "Cannot make sliceable refer to underlying bits of std::bitset!");
+			using type = typename underlying_type_for_bitset<std::bitset<N>>::type;
+		};
+
+		template<typename T>
+		struct deduce_underlying_type_for {
+			using type = T;
+		};
+
+		template<std::size_t N>
+		struct deduce_underlying_type_for<std::bitset<N>> {
+			using type = typename impl::underlying_type_for_bitset<std::bitset<N>>::type;
+		};
 	}
 
 	/* Wraps a value of integral type T and exposes operator[] allowing bitwise slicing.
@@ -483,42 +548,50 @@ namespace ufsel::bit {
 	and the underlying value is mutated, this modification propagates to the original integer object.*/
 	template<bool use_reference, typename T = machine_word>
 	struct sliceable {
-		static_assert(impl::is_sensible_integral_v<T>, "Oh come on, gimme something sensible.");
 		//Object stores either an integer directly, or stores a reference wrapper.
 		//Both the constructor's parameter and internal storage change type accordingly
-		using storage_type = std::conditional_t<use_reference, std::reference_wrapper<T>, T>;
+
+		using underlying_type = typename impl::deduce_underlying_type_for<T>::type;
+		using storage_type = typename impl::deduce_sliceable_storage_type_for<use_reference, T>::type;
+		static_assert(impl::is_sensible_integral_v<underlying_type>);
 
 		storage_type value_;
 
-		constexpr sliceable(storage_type val) : value_{ val } {}
+		explicit constexpr sliceable(storage_type val) : value_{ val } {}
+
+		template<std::size_t N> requires requires {
+			impl::is_specialization_of_bitset<T>::value;
+			impl::is_valid_integer_width<N>;
+		}
+		explicit constexpr sliceable(std::bitset<N> const &val) : value_( val.to_ullong() ) {}
 
 		//Accesses some contiguous subsequence of bits for reading only
-		[[nodiscard]] constexpr impl::bit_proxy<T> operator[](slice slice) const {
-			return impl::bit_proxy<T>{ value_, slice.offset, slice.width };
+		[[nodiscard]] constexpr impl::bit_proxy<underlying_type> operator[](slice slice) const {
+			return impl::bit_proxy<underlying_type>{ value_, slice.offset, slice.width };
 		}
 
 		//Accesses some contiguous subsequence of bits, allows mutation
-		[[nodiscard]] constexpr impl::mutable_bit_proxy<T> operator[](slice slice) {
-			return impl::mutable_bit_proxy<T>{ value_, slice.offset, slice.width };
+		[[nodiscard]] constexpr impl::mutable_bit_proxy<underlying_type> operator[](slice slice) {
+			return impl::mutable_bit_proxy<underlying_type>{ value_, slice.offset, slice.width };
 		}
 
 		//Accesses single underlying bit, readonly
-		[[nodiscard]] constexpr impl::bit_proxy<T> operator[](unsigned index) const {
+		[[nodiscard]] constexpr impl::bit_proxy<underlying_type> operator[](unsigned index) const {
 			return this->operator[](slice{ index, 1 });
 		}
 
 		//Accesses single underlying bit, allows mutation
-		[[nodiscard]] constexpr impl::mutable_bit_proxy<T> operator[](unsigned index) {
+		[[nodiscard]] constexpr impl::mutable_bit_proxy<underlying_type> operator[](unsigned index) {
 			return this->operator[](slice{ index, 1 });
 		}
 
 		//Returns whole stored value
-		[[nodiscard]] constexpr T value() const {
+		[[nodiscard]] constexpr underlying_type value() const {
 			return value_;
 		}
 
 		//Returns whole stored value
-		[[nodiscard]] constexpr operator T() const {
+		[[nodiscard]] constexpr operator underlying_type() const {
 			return value();
 		}
 	};
