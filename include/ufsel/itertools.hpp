@@ -50,15 +50,19 @@ namespace ufsel::itertools {
 		std::tuple<Iter...> iterators_;
 
 		[[nodiscard]]
-		constexpr auto operator*() const { return do_dereference(iterators_, std::make_index_sequence<sizeof...(Iter)>{}); }
+		constexpr auto operator*() const {
+			return do_dereference(iterators_, std::make_index_sequence<sizeof...(Iter)>{});
+		}
 
 		template<typename ...OtherIter>
-		constexpr friend bool operator!=(zip_iterator const& self, zip_iterator<OtherIter...> const & rhs) requires requires {sizeof...(Iter) == sizeof...(OtherIter);} {
+		constexpr friend bool operator!=(zip_iterator const& self, zip_iterator<OtherIter...> const & rhs)
+		requires requires {sizeof...(Iter) == sizeof...(OtherIter);} {
 			return all_different(self.iterators_, rhs.iterators_, std::make_index_sequence<sizeof...(Iter)>{});
 		}
 
 		template<typename ...OtherIter>
-		constexpr friend bool operator==(zip_iterator const& self, zip_iterator<OtherIter...> const& rhs) requires requires {sizeof...(Iter) == sizeof...(OtherIter);} {
+		constexpr friend bool operator==(zip_iterator const& self, zip_iterator<OtherIter...> const& rhs)
+		requires requires {sizeof...(Iter) == sizeof...(OtherIter);} {
 			return !(self != rhs);
 		}
 
