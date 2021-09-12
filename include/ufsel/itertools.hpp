@@ -112,4 +112,94 @@ namespace ufsel::itertools {
 	constexpr auto enumerate(Range&& range, std::size_t start = 0) {
 		return zip(std::views::iota(start), range);
 	}
+
+	template<typename ... AllRangesIncludingEmpty>
+	struct chain_iterator { };
+
+	template<typename FirstRange, typename ...OtherRanges>
+	struct chain_iterator<FirstRange, OtherRanges...> {
+
+		constexpr static bool is_most_nested = sizeof...(OtherRanges) == 0;
+
+		decltype(std::ranges::begin(std::declval<FirstRange>())) begin_;
+		decltype(std::ranges::end(std::declval<FirstRange>())) end_;
+
+		chain_iterator<OtherRanges...> nested_;
+		bool is_first_phase = true;
+
+		chain_iterator(FirstRange&& first, OtherRanges&&...other)
+			: begin_{std::ranges::begin(first)}, end_{std::ranges::end(first)}, nested_{other...} {}
+
+		constexpr bool operator!=(std::default_sentinel_t ) const {
+			if constexpr (is_most_nested) {
+				return begin_ != end_;
+			}
+			else {
+				if (is_first_phase)
+					return begin_ != end_;
+				else
+					return nested_ != std::default_sentinel;
+			}
+		}
+
+		constexpr bool operator==(std::default_sentinel_t) const {
+			return !(*this != std::default_sentinel);
+		}
+
+		constexpr auto& operator++() {
+			if constexpr (is_most_nested)
+				++begin_;
+			else {
+				if (is_first_phase) {
+					++begin_;
+					if (begin_ == end_)
+						is_first_phase = false;
+				}
+				else
+					++nested_;
+			}
+			return *this;
+		}
+
+		constexpr auto operator++(int) {
+			chain_iterator const copy = *this;
+			++*this;
+			return copy;
+		}
+
+		constexpr auto operator*() const {
+			if constexpr (is_most_nested)
+				return *begin_;
+			else
+				return is_first_phase ? *begin_ : *nested_;
+		}
+
+	};
+
+	template<typename ... Ranges>
+	struct chained_iterable {
+		std::tuple<Ranges...> ranges_;
+
+	private:
+		template<std::size_t ... ints>
+		constexpr chain_iterator<Ranges...> do_begin(std::index_sequence<ints...> _) const {
+			return {std::get<ints>(ranges_)...};
+		}
+
+	public:
+		[[nodiscard]]
+		constexpr chain_iterator<Ranges...> begin() const { return do_begin(std::make_index_sequence<sizeof...(Ranges)>{}); }
+
+		[[nodiscard]]
+		constexpr std::default_sentinel_t end() const { return {}; }
+	};
+
+
+	// Chains several iterables into a single one.
+	template<typename ... Ranges>
+	[[nodiscard]]
+	chained_iterable<Ranges...> chain(Ranges&& ... ranges) {
+		return {{ranges...}};
+	}
+
 } //end namespace ufsel::itertools
