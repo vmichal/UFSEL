@@ -43,8 +43,8 @@ namespace ufsel::itertools {
 
 
 		template<typename Tuple, std::size_t ...ints>
-		static constexpr auto do_dereference(Tuple const& tuple, std::index_sequence<ints...>_) {
-			return std::tuple{*std::get<ints>(tuple)...};
+		static constexpr auto do_dereference(Tuple & tuple, std::index_sequence<ints...>_) {
+			return std::tuple<decltype(*std::declval<Iter>())...>{*std::get<ints>(tuple)...};
 		}
 	public:
 		std::tuple<Iter...> iterators_;
@@ -110,7 +110,7 @@ namespace ufsel::itertools {
 	template<typename Range>
 	[[nodiscard]]
 	constexpr auto enumerate(Range&& range, std::size_t start = 0) {
-		return zip(std::views::iota(start), range);
+		return zip(std::views::iota(start), std::forward<Range>(range));
 	}
 
 	template<typename ... AllRangesIncludingEmpty>
