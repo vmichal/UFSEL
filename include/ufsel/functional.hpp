@@ -35,19 +35,20 @@ namespace ufsel::functional {
 
 	/*Accepts a callable and an optional list of arguments and performs such invocation when the object's lifetime ends.
 	Useful for cleanup routines, as destructors are guaranteed to be executed at the end of scope. */
-	template<typename Callback, typename ...Args>
+	template<typename Function, typename ...Args>
+	requires std::invocable<Function, Args...>
 	class call_at_scope_exit {
-		static_assert(std::is_invocable_v<Callback, Args...>, "Given callable and arguments are incompatible for invocation.");
-
-		Callback callback_;
+		Function callback_;
 		std::tuple<Args...> args_;
 		bool active_ = true; //always enabled by default
 
 	public:
-		explicit call_at_scope_exit(Callback && c, Args &&... args) : callback_{std::forward<Callback>(c)}, args_{std::forward<Args>(args)...} {}
-		~call_at_scope_exit() { if (active_) std::apply(callback_, args_); }
+		constexpr explicit call_at_scope_exit(Function && c, Args &&... args) : callback_{std::forward<Function>(c)}, args_{std::forward<Args>(args)...} {}
+		constexpr ~call_at_scope_exit() { if (active_) std::apply(callback_, args_); }
 
-		void enable(bool do_enable) { active_ = do_enable; }
+		constexpr void enable(bool do_enable) { active_ = do_enable; }
+		[[nodiscard]]
+		constexpr bool enabled() const { return active_; }
 	};
 	
 
