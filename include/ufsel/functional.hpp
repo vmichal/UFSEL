@@ -20,6 +20,8 @@
 #include <functional>
 #include <tuple>
 
+#include "traits.hpp"
+
 namespace ufsel::functional {
 
 	// Function objects mutating the single argument
@@ -50,6 +52,64 @@ namespace ufsel::functional {
 		[[nodiscard]]
 		constexpr bool enabled() const { return active_; }
 	};
-	
+
+	namespace detail {
+		// Returns true when (vaguely written) the expression fun(tuple[i]) makes sense for all i in ints...
+		template<typename Fun, typename TupleT, std::size_t ... ints>
+		consteval bool test_invocability_on_each_elem(std::index_sequence<ints...>) {
+			// Referenced by the concept from enclosing namespace, needed as an extra level of indirection to allow deduction of pack ints...
+			return (std::invocable<Fun, std::tuple_element_t<ints, std::remove_cvref_t<TupleT>>> && ...);
+		}
+	}
+
+	// Satisfied iff Fun is single-argument function invocable with each element element of the TupleT
+	template<typename Fun, typename TupleT>
+	concept invocable_on_each_elem = detail::test_invocability_on_each_elem<Fun, TupleT>(traits::index_sequence_for_tuple_t<TupleT>{});
+
+	namespace detail {
+		template<typename TupleT, typename Fun, std::size_t ... ints>
+		requires traits::can_use_index_sequence<TupleT, std::index_sequence<ints...>> && invocable_on_each_elem<Fun, TupleT>
+		constexpr auto transform_tuple(TupleT && tuple, Fun && fun, std::index_sequence<ints...>_) {
+			return std::tuple{ std::invoke(std::forward<Fun>(fun), std::get<ints>(tuple)) ... };
+		}
+
+		template<typename TupleA, typename TupleB, typename Fun, std::size_t ... ints>
+		requires traits::can_use_index_sequence<TupleA, std::index_sequence<ints...>> && traits::can_use_index_sequence<TupleB, std::index_sequence<ints...>>
+		constexpr auto transform_tuples(TupleA && a, TupleB && b, Fun && fun, std::index_sequence<ints...>_) {
+			return std::tuple{ std::invoke(std::forward<Fun>(fun), std::get<ints>(a), std::get<ints>(b)) ... };
+		}
+
+		template<typename TupleT, typename Fun, std::size_t ... ints>
+		requires traits::can_use_index_sequence<TupleT, std::index_sequence<ints...>> && invocable_on_each_elem<Fun, TupleT>
+		constexpr void mutate_tuple(TupleT && tuple, Fun && fun, std::index_sequence<ints...>_) {
+			return (std::invoke(std::forward<Fun>(fun), std::get<ints>(tuple)), ...);
+		}
+
+		template<typename TupleT, typename Fun,typename ElemT, typename Projection, std::size_t ... ints>
+		requires traits::can_use_index_sequence<TupleT, std::index_sequence<ints...>> && invocable_on_each_elem<decltype(std::bind_front(std::declval<Fun>(),std::declval<ElemT>())), TupleT>
+		constexpr auto reduce_over_tuple(TupleT && tuple, Fun && fun, ElemT init, Projection && proj, std::index_sequence<ints...>_) {
+			return ((init = std::invoke(std::forward<Fun>(fun), std::move(init), std::get<ints>(tuple))), ...);
+		}
+	}
+
+	template<typename TupleT, typename Fun>
+	constexpr auto transform_tuple(TupleT && tuple, Fun && fun) {
+		return detail::transform_tuple(std::forward<TupleT>(tuple), std::forward<Fun>(fun), traits::index_sequence_for_tuple_t<TupleT>{});
+	}
+
+	template<typename TupleA, typename TupleB, typename Fun>
+	constexpr auto transform_tuples(TupleA && tupleA, TupleB && tupleB, Fun && fun) {
+		return detail::transform_tuples(std::forward<TupleA>(tupleA), std::forward<TupleB>(tupleB), std::forward<Fun>(fun), traits::index_sequence_for_tuple_t<TupleB>{});
+	}
+
+	template<typename TupleT, typename Fun>
+	constexpr void mutate_tuple(TupleT && tuple, Fun && fun) {
+		detail::mutate_tuple(std::forward<TupleT>(tuple), std::forward<Fun>(fun), traits::index_sequence_for_tuple_t<TupleT>{});
+	}
+
+	template<typename TupleT, typename ElemT, typename Fun, typename Proj = std::identity>
+	constexpr auto reduce_over_tuple(TupleT && tuple, Fun && fun, ElemT &&init, Proj && projection = {}) {
+		return detail::reduce_over_tuple(std::forward<TupleT>(tuple), std::forward<Fun>(fun), std::forward<ElemT>(init), std::forward<Proj>(projection), traits::index_sequence_for_tuple_t<TupleT>{});
+	}
 
 } //end namespace ufsel::functional
