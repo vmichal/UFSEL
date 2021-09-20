@@ -107,38 +107,35 @@ namespace ufsel::itertools {
 	Allows you to use the following construct `for (auto const [index, elem] : enumerate(container, start) {}`
 	to iterate over all elements of the container whils simultaneously iterating over indices in range [start, size(container)).
 	Argument start may be omitted, in which case it defaults to zero.*/
-	template<typename Range>
+	template<std::ranges::range Range>
 	[[nodiscard]]
 	constexpr auto enumerate(Range&& range, std::size_t start = 0) {
 		return zip(std::views::iota(start), std::forward<Range>(range));
 	}
 
-	template<typename ... AllRangesIncludingEmpty>
+	template<std::ranges::range ... AllRangesIncludingEmpty>
 	struct chain_iterator { };
 
-	template<typename FirstRange, typename ...OtherRanges>
+	template<std::ranges::range FirstRange, std::ranges::range ...OtherRanges>
 	struct chain_iterator<FirstRange, OtherRanges...> {
+		using difference_type = std::common_type_t<std::ranges::range_difference_t<FirstRange>, std::ranges::range_difference_t<OtherRanges>...>;
 
 		constexpr static bool is_most_nested = sizeof...(OtherRanges) == 0;
 
-		decltype(std::ranges::begin(std::declval<FirstRange>())) begin_;
-		decltype(std::ranges::end(std::declval<FirstRange>())) end_;
+		std::ranges::iterator_t<FirstRange> begin_;
+		std::ranges::sentinel_t<FirstRange> end_;
 
 		chain_iterator<OtherRanges...> nested_;
-		bool is_first_phase = true;
 
 		chain_iterator(FirstRange&& first, OtherRanges&&...other)
 			: begin_{std::ranges::begin(first)}, end_{std::ranges::end(first)}, nested_{other...} {}
 
-		constexpr bool operator!=(std::default_sentinel_t ) const {
+		constexpr bool operator!=(std::default_sentinel_t) const {
 			if constexpr (is_most_nested) {
 				return begin_ != end_;
 			}
 			else {
-				if (is_first_phase)
-					return begin_ != end_;
-				else
-					return nested_ != std::default_sentinel;
+				return begin_ != end_ || nested_ != std::default_sentinel;
 			}
 		}
 
@@ -150,11 +147,8 @@ namespace ufsel::itertools {
 			if constexpr (is_most_nested)
 				++begin_;
 			else {
-				if (is_first_phase) {
+				if (begin_ != end_)
 					++begin_;
-					if (begin_ == end_)
-						is_first_phase = false;
-				}
 				else
 					++nested_;
 			}
@@ -171,32 +165,25 @@ namespace ufsel::itertools {
 			if constexpr (is_most_nested)
 				return *begin_;
 			else
-				return is_first_phase ? *begin_ : *nested_;
+				return begin_ != end_ ? *begin_ : *nested_;
 		}
 
 	};
 
-	template<typename ... Ranges>
+	template<std::ranges::range ... Ranges>
 	struct chained_iterable {
 		std::tuple<Ranges...> ranges_;
 
-	private:
-		template<std::size_t ... ints>
-		constexpr chain_iterator<Ranges...> do_begin(std::index_sequence<ints...> _) const {
-			return {std::get<ints>(ranges_)...};
-		}
-
-	public:
 		[[nodiscard]]
-		constexpr chain_iterator<Ranges...> begin() const { return do_begin(std::make_index_sequence<sizeof...(Ranges)>{}); }
+		constexpr chain_iterator<Ranges...> begin() const { return std::make_from_tuple<chain_iterator<Ranges...>>(ranges_); }
 
 		[[nodiscard]]
-		constexpr std::default_sentinel_t end() const { return {}; }
+		constexpr std::default_sentinel_t end() const { return std::default_sentinel; }
 	};
 
 
 	// Chains several iterables into a single one.
-	template<typename ... Ranges>
+	template<std::ranges::range ... Ranges>
 	[[nodiscard]]
 	chained_iterable<Ranges...> chain(Ranges&& ... ranges) {
 		return {{ranges...}};
