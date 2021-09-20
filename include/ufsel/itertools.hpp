@@ -19,69 +19,85 @@
 #include <cstddef>
 #include <iterator>
 #include <tuple>
+#include <functional>
 #include <ranges>
+
+#include "functional.hpp"
+#include "traits.hpp"
+
 
 namespace ufsel::itertools {
 
+	namespace detail {
+		template<typename Iter, typename = void>
+		struct difference_type_for {
+			using type = std::ptrdiff_t;
+		};
+
+		template<typename Iter>
+		struct difference_type_for<Iter, std::void_t<std::iter_difference_t<Iter>>> {
+			using type = std::iter_difference_t<Iter>;
+		};
+
+		template<typename ... Iter>
+		struct deduce_difference_type {
+			using type = std::common_type_t<typename difference_type_for<Iter>::type...>;
+		};
+
+		template<typename Iter>
+		concept can_be_dereferenced = requires (Iter iter) { *iter; };
+	}
+
 	template<typename ...Iter>
 	struct zip_iterator {
-	private:
-		template<typename TupleA, typename TupleB, std::size_t ...ints>
-		static constexpr bool all_different(TupleA const& lhs, TupleB const& rhs, std::index_sequence<ints...>_) {
-			return ((std::get<ints>(lhs) != std::get<ints>(rhs)) && ...);
-		}
+		using difference_type = typename detail::deduce_difference_type<Iter...>::type;
 
-		template<typename Tuple, std::size_t ...ints>
-		static constexpr void advance_iter_tuple(Tuple& tuple, std::index_sequence<ints...>_) {
-			(++std::get<ints>(tuple), ...);
-		}
-
-		template<typename Tuple, std::size_t ...ints>
-		static constexpr void advance_iter_tuple_backwards(Tuple& tuple, std::index_sequence<ints...>_) {
-			(--std::get<ints>(tuple), ...);
-		}
-
-
-		template<typename Tuple, std::size_t ...ints>
-		static constexpr auto do_dereference(Tuple & tuple, std::index_sequence<ints...>_) {
-			return std::tuple<decltype(*std::declval<Iter>())...>{*std::get<ints>(tuple)...};
-		}
-	public:
 		std::tuple<Iter...> iterators_;
 
 		[[nodiscard]]
-		constexpr auto operator*() const {
-			return do_dereference(iterators_, std::make_index_sequence<sizeof...(Iter)>{});
+		constexpr auto operator*() const requires (detail::can_be_dereferenced<Iter> && ...) {
+			return functional::transform_tuple(iterators_, functional::dereference);
 		}
 
 		template<typename ...OtherIter>
-		constexpr friend bool operator!=(zip_iterator const& self, zip_iterator<OtherIter...> const & rhs)
-		requires requires {sizeof...(Iter) == sizeof...(OtherIter);} {
-			return all_different(self.iterators_, rhs.iterators_, std::make_index_sequence<sizeof...(Iter)>{});
+		requires requires { sizeof...(Iter) == sizeof...(OtherIter); }
+		constexpr friend bool operator!=(zip_iterator const& self, zip_iterator<OtherIter...> const & rhs) {
+			auto const comparisons = functional::transform_tuples(self.iterators_, rhs.iterators_, std::not_equal_to{});
+			return functional::reduce_over_tuple(comparisons, std::logical_and{}, true);
 		}
 
 		template<typename ...OtherIter>
-		constexpr friend bool operator==(zip_iterator const& self, zip_iterator<OtherIter...> const& rhs)
-		requires requires {sizeof...(Iter) == sizeof...(OtherIter);} {
+		requires requires {sizeof...(Iter) == sizeof...(OtherIter);}
+		constexpr friend bool operator==(zip_iterator const& self, zip_iterator<OtherIter...> const& rhs) {
 			return !(self != rhs);
 		}
 
 		constexpr zip_iterator& operator++() {
-			advance_iter_tuple(iterators_, std::make_index_sequence<sizeof...(Iter)>{});
+			functional::mutate_tuple(iterators_, functional::pre_inc);
 			return *this;
 		}
 		constexpr zip_iterator& operator--() {
-			advance_iter_tuple_backwards(iterators_, std::make_index_sequence<sizeof...(Iter)>{});
+			functional::mutate_tuple(iterators_, functional::pre_dec);
 			return *this;
+		}
+
+		constexpr zip_iterator operator++(int) {
+			auto copy = *this;
+			++*this;
+			return copy;
+		}
+		constexpr zip_iterator operator--(int) {
+			auto copy = *this;
+			--*this;
+			return copy;
 		}
 	};
 
 
-	template<typename ...Ranges>
+	template<std::ranges::range ...Ranges>
 	struct zipped_iterable {
 
-		std::tuple<decltype(std::declval<Ranges>().begin())...> begins_;
-		std::tuple<decltype(std::declval<Ranges>().end())...> ends_;
+		std::tuple<Ranges...> ranges_;
 
 		template<typename ...Iters>
 		constexpr static zip_iterator<Iters...> zip_iterator_from_iter_tuple(std::tuple<Iters...> const &tuple) {
@@ -89,17 +105,19 @@ namespace ufsel::itertools {
 		}
 
 		[[nodiscard]]
-		constexpr auto begin() const { return zip_iterator_from_iter_tuple(begins_); }
+		constexpr auto begin() const {
+			return zip_iterator_from_iter_tuple(functional::transform_tuple(ranges_, std::ranges::begin));
+		}
 		[[nodiscard]]
-		constexpr auto end() const { return zip_iterator_from_iter_tuple(ends_); }
+		constexpr auto end() const {
+			return zip_iterator_from_iter_tuple(functional::transform_tuple(ranges_, std::ranges::end));
+		}
 	};
 
-	template<typename ...Ranges>
+	template<std::ranges::range ...Ranges>
 	[[nodiscard]]
 	constexpr zipped_iterable<Ranges...> zip(Ranges&& ...ranges) {
-		std::tuple<decltype(ranges.begin())...> begins {ranges.begin()...};
-		std::tuple<decltype(ranges.end())...> ends {ranges.end()...};
-		return {.begins_ = begins, .ends_ = ends};
+		return {{ ranges... }};
 	}
 
 	/* Implements Python-like syntax of range based iteration.
@@ -190,3 +208,9 @@ namespace ufsel::itertools {
 	}
 
 } //end namespace ufsel::itertools
+
+
+// Make ufsel::itertools::zipped_iterable a borrowed range iff all underlying ranges are borrowed.
+template<typename ... Ranges>
+constexpr bool std::ranges::enable_borrowed_range<ufsel::itertools::zipped_iterable<Ranges...>> = (std::ranges::borrowed_range<Ranges> && ...);
+
