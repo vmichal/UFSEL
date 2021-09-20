@@ -22,6 +22,13 @@
 
 namespace ufsel::functional {
 
+	// Function objects mutating the single argument
+	constexpr auto pre_inc  = [](auto && x) { ++x; };
+	constexpr auto pre_dec  = [](auto && x) { --x; };
+	constexpr auto post_inc = [](auto && x) { x++; };
+	constexpr auto post_dec = [](auto && x) { x--; };
+	constexpr auto dereference = [](auto && x) { return *x; };
+
 	constexpr auto always_true = []{ return true; };
 	constexpr auto always_false = []{ return false; };
 	constexpr auto noop = []{ };
