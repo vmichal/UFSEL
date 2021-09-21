@@ -16,6 +16,9 @@
 #error You must not include this file without including the Utility cmake module.
 #endif
 
+#include <type_traits>
+#include <utility>
+#include <tuple>
 
 namespace ufsel::traits {
 
