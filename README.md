@@ -2,8 +2,8 @@
 Utility FSE Library
 ===================
 
-Vojtìch Michal<br/> 
-eForce FEE Prague Formula, 2020, 2021
+Developed and maintained by VojtÄ›ch Michal<br/> 
+at eForce FEE Prague Formula, 2020, 2021
 
 Universal collection of mostly header only libraries containing hopefully useful stuff: 
 wrappers, helper functions and/or classes, as well as meta utilities like git commit querying.
@@ -13,7 +13,7 @@ wrappers, helper functions and/or classes, as well as meta utilities like git co
 **Requirements**:
   - **CMake** ... tested on CMake 3.14
   - **Git** ... expected to be used as git submodule
-  - Compilation requires language features of **C++17**
+  - Compilation requires language features of **C++20**
 
 The library is separated into smaller 'modules', that are mostly independent of each other. Each 'module' has exactly one cmake file
 situated in `ufsel/cmake` directory, that must be included in order to make use of functionality of corresponding module.
@@ -41,6 +41,7 @@ Add this line (or similar depending on your directory structure) to your `CMakeL
 ```
 include("${CMAKE_CURRENT_LIST_DIR}/ufsel/cmake/featureYouAreInterestedIn.cmake")
 ```
+List of *features* you may be interested in follows. You can also check the directory `ufsel/cmake` to see precise file names. 
 
 ### Library configuration
 Some libraries require further configuration by the user.<br/>
@@ -71,6 +72,10 @@ SET(CONFIG_FILES "-DUFSEL_CONFIGURATION_FILE=\"<ufsel-configuration.hpp>\"")
  - **BitOperations** ... Bit operations, integer slicing, bit iteration
  - **Itertools** ... Collection of helpers bringing Python-like syntax to C++ iteration
  - **Units** ... Collection of physical units. Defines literals, conversion operators and arithmetic.
+ - **Assert** ... Implementation of macros `assert()` and `assert_unreachable()`
+ - **Memory** ... Logic for advanced memory manipulation (static memory allocator for standard containers)
+ - **Functional** ... Higher order functions and types enabling more precise control over the flow of control. Also algorithms for tuples.
+ - **Traits** ... Generaly useful types and concepts, queries of properties of types etc.
 
  ## QueryRepositoryState
 
@@ -458,6 +463,8 @@ TODO to be filled
 into the global namespace.<br/>
  TODO to be filled
 
+## Traits
+TODO to be filled
 
 
 	
