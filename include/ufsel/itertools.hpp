@@ -134,6 +134,7 @@ namespace ufsel::itertools {
 	template<std::ranges::range FirstRange, std::ranges::range ...OtherRanges>
 	struct chain_iterator<FirstRange, OtherRanges...> {
 		using difference_type = std::common_type_t<std::ranges::range_difference_t<FirstRange>, std::ranges::range_difference_t<OtherRanges>...>;
+		using value_type = std::ranges::range_value_t<FirstRange>;
 
 		constexpr static bool is_most_nested = sizeof...(OtherRanges) == 0;
 
@@ -142,8 +143,8 @@ namespace ufsel::itertools {
 
 		chain_iterator<OtherRanges...> nested_;
 
-		chain_iterator(FirstRange&& first, OtherRanges&&...other)
-			: begin_{std::ranges::begin(first)}, end_{std::ranges::end(first)}, nested_{other...} {}
+		constexpr chain_iterator(FirstRange&& first, OtherRanges&&...other)
+			: begin_{std::ranges::begin(first)}, end_{std::ranges::end(first)}, nested_{std::forward<OtherRanges>(other)...} {}
 
 		constexpr bool operator!=(std::default_sentinel_t) const {
 			if constexpr (is_most_nested) {
@@ -200,7 +201,7 @@ namespace ufsel::itertools {
 	// Chains several iterables into a single one.
 	template<std::ranges::range ... Ranges>
 	[[nodiscard]]
-	chained_iterable<Ranges...> chain(Ranges&& ... ranges) {
+	constexpr chained_iterable<Ranges...> chain(Ranges&& ... ranges) {
 		return {{ranges...}};
 	}
 
@@ -210,4 +211,8 @@ namespace ufsel::itertools {
 // Make ufsel::itertools::zipped_iterable a borrowed range iff all underlying ranges are borrowed.
 template<typename ... Ranges>
 constexpr bool std::ranges::enable_borrowed_range<ufsel::itertools::zipped_iterable<Ranges...>> = (std::ranges::borrowed_range<Ranges> && ...);
+
+// Make ufsel::itertools::chained_iterable a borrowed range iff all underlying ranges are borrowed as well.
+template<typename ... Ranges>
+constexpr bool std::ranges::enable_borrowed_range<ufsel::itertools::chained_iterable<Ranges...>> = (std::ranges::borrowed_range<Ranges> && ...);
 
