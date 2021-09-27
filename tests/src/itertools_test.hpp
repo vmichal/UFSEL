@@ -75,7 +75,6 @@ namespace ufsel::itertools::tests {
 		std::array<int, 4> a{2,2,2,2};
 		std::array<int, 4> b{4,4,4,4};
 
-		int result = 0;
 		for (auto [elem_a, elem_b] : ufsel::itertools::zip(a, b)) {
 			++elem_a;
 			--elem_b;
@@ -92,7 +91,7 @@ namespace ufsel::itertools::tests {
 		{
 			auto iterable = itertools::zip(arr);
 			auto begin = iterable.begin();
-			auto end = iterable.end();
+			auto end [[maybe_unused]] = iterable.end();
 
 			static_assert(std::same_as<std::tuple<int&>, decltype(begin)::value_type>);
 			static_assert(std::same_as<std::tuple<int&>, decltype(*begin)>);
@@ -100,7 +99,7 @@ namespace ufsel::itertools::tests {
 		{
 			auto iterable = itertools::zip(arr, arr, arr);
 			auto begin = iterable.begin();
-			auto end = iterable.end();
+			auto end [[maybe_unused]] = iterable.end();
 
 			static_assert(std::same_as<std::tuple<int&, int&, int&>, decltype(begin)::value_type>);
 			static_assert(std::same_as<std::tuple<int&, int&, int&>, decltype(*begin)>);
@@ -108,7 +107,7 @@ namespace ufsel::itertools::tests {
 		{
 			auto iterable = itertools::zip(std::views::iota(15), arr, std::views::iota(15));
 			auto begin = iterable.begin();
-			auto end = iterable.end();
+			auto end [[maybe_unused]] = iterable.end();
 
 			static_assert(std::same_as<std::tuple<int, int&, int>, decltype(begin)::value_type>);
 			static_assert(std::same_as<std::tuple<int, int&, int>, decltype(*begin)>);
@@ -124,7 +123,7 @@ namespace ufsel::itertools::tests {
 		static_assert(std::same_as<std::tuple<char &, int &>, decltype(*iterable.begin())>);
 
 		std::size_t length = 0;
-		for (auto && _ : iterable)
+		for (auto && _ [[maybe_unused]] : iterable)
 			++length;
 
 		return length == std::min(std::size(str), vec.size());
@@ -180,7 +179,45 @@ namespace ufsel::itertools::tests {
 		return expected == sum && all_non_neg;
 	}
 
+	constexpr bool chain_uses_values() {
+		std::array a {0,1,2,3}, b{0,1,2,3};
+
+		auto iterable = itertools::chain(a, b);
+		auto begin = iterable.begin();
+		static_assert(std::same_as<int, decltype(*begin)>);
+
+		return true;
+	}
+
+	constexpr bool chain_uses_references() {
+		std::array a {0,1,2,3}, b{0,1,2,3};
+
+		auto iterable = itertools::chain_ref(a, b);
+		auto begin = iterable.begin();
+		static_assert(std::same_as<int&, decltype(*begin)>);
+
+		return true;
+	}
+
+	// Verify that the library is able to distinguish between ranges that support references and the others.
+	static_assert(can_form_chain_while_preserving_references<std::array<int, 10>>);
+	static_assert(can_form_chain_while_preserving_references<std::vector<int>>);
+	static_assert(can_form_chain_while_preserving_references<std::string>);
+	static_assert(can_form_chain_while_preserving_references<int [15]>);
+
+	// Test on some range that does not support references, e.g. a generator like iota_view.
+	// For iota_view<int, int>, the range_reference_t is int. All concepts handle this case gracefully.
+	static_assert(!std::is_lvalue_reference_v<std::ranges::range_reference_t<std::ranges::iota_view<int, int>>>);
+	static_assert(std::same_as<int, std::ranges::range_reference_t<std::ranges::iota_view<int, int>>>);
+	static_assert(!detail::ranges_use_reference<std::ranges::iota_view<int, int>>);
+	// As soon as some generator is present, it has "poisoned" the whole set of ranges.
+	static_assert(!can_form_chain_while_preserving_references<std::ranges::iota_view<int, int>>);
+	static_assert(!can_form_chain_while_preserving_references<std::array<int, 10>,std::ranges::iota_view<int, int>>);
+	static_assert(!can_form_chain_while_preserving_references<std::array<int, 10>, std::vector<int>, std::string, std::ranges::iota_view<int, int>>);
+
 	static_assert(chain_gives_values());
 	static_assert(chain_useable_by_standard_algorithms());
+	static_assert(chain_uses_values());
+	static_assert(chain_uses_references());
 
 } //end namespace ufsel::bit::tests

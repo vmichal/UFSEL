@@ -29,9 +29,13 @@
 namespace ufsel::itertools {
 
 	namespace detail {
+
+		// Defines nested types value_type and difference_type for zip_iterator with the given pack of ranges.
 		template<typename ... Ranges>
 		struct zip_iterator_traits {
+			// Common type of all difference_types.
 			using difference_type = std::common_type_t<std::ranges::range_difference_t<Ranges>...>;
+			// functional::transform_tuple is used in zip_iterator::operator* to return value
 			using value_type = decltype(functional::transform_tuple(std::declval<std::tuple<std::ranges::iterator_t<Ranges>...>>(), functional::dereference));
 		};
 
