@@ -14,6 +14,7 @@
 
 #include <numeric>
 #include <functional>
+#include <ranges>
 #include <array>
 #include <algorithm>
 
@@ -21,71 +22,165 @@
 
 namespace ufsel::itertools::tests {
 
-	constexpr bool test1() {
+
+	constexpr bool test_enumerate_gives_values() {
 		std::array<int, 4> array{ 3,3,3,3 };
 
 		int result = 0;
-		for (auto&& [index, val] : ufsel::itertools::enumerate(array))
+		for (auto [index, val] : ufsel::itertools::enumerate(array))
 			result += index * val;
 
 		return result == 3 * (0 + 1 + 2 + 3);
 	}
 
-	constexpr bool test2() {
-		std::array<int, 4> array{ 3,3,3,3 };
-		auto const iterable = ufsel::itertools::enumerate(array);
+	constexpr bool enumerate_gives_values_in_correct_order() {
+		std::array array { 123,654,987987,6542 };
 
-		int const result = std::transform_reduce(iterable.begin(), iterable.end(), 0u,
-			std::plus<>{}, [](auto const pair) { return pair.first * pair.second; });
-
-		return result == 3 * (0 + 1 + 2 + 3);
+		auto array_iter = array.begin();
+		auto iota_iter = std::views::iota(std::size_t{0}).begin();
+		for (auto [index, val] : enumerate(array)) {
+			if (*iota_iter != index || *array_iter != val)
+				return false;
+			++array_iter;
+			++iota_iter;
+		}
+		return array_iter == array.end() && *iota_iter == array.size();
 	}
 
-	constexpr bool test3() {
+	constexpr bool enumerate_allows_mutation() {
 		std::array<int, 4> array{ 15687486,867,68461,67484 };
 
-		for (auto&& [index, val] : ufsel::itertools::enumerate(array))
+		for (auto [index, val] : ufsel::itertools::enumerate(array))
 			val = index;
 
+		static_assert(std::same_as<std::tuple<std::size_t, int&>, decltype(*ufsel::itertools::enumerate(array).begin())>);
+
 		auto const iterable = ufsel::itertools::enumerate(array);
-		auto const pair_is_same = [](std::pair<std::size_t, int&> const pair) {return static_cast<int>(pair.first) == pair.second; };
-		return std::all_of(iterable.begin(), iterable.end(), pair_is_same);
+		auto const pair_is_same = [](std::tuple<std::size_t, int&> const pair) { auto const [first, second] = pair; return static_cast<int>(first) == second; };
+		return std::ranges::all_of(iterable, pair_is_same);
 	}
 
-	constexpr bool test4() {
+	constexpr bool zip_gives_values() {
+		std::array<int, 4> a{2,2,2,2};
+		std::array<int, 4> b{4,4,4,4};
+
+		int result = 0;
+		for (auto [elem_a, elem_b] : ufsel::itertools::zip(a, b))
+			result += elem_a*elem_b;
+
+		return result == 4 * (4*2);
+	}
+
+	constexpr bool zip_allows_mutation() {
 		std::array<int, 4> a{2,2,2,2};
 		std::array<int, 4> b{4,4,4,4};
 
 		int result = 0;
 		for (auto [elem_a, elem_b] : ufsel::itertools::zip(a, b)) {
-			result += elem_a*elem_b;
 			++elem_a;
 			--elem_b;
 		}
 
-		bool const iteration_ok = result == 4 * (4*2);
 		auto const iterable = ufsel::itertools::zip(b, a);
-		bool const modification_ok = std::all_of(iterable.begin(), iterable.end(), 
-			[](std::tuple<int&, int&> const& tuple) {return std::get<0>(tuple) == std::get<1>(tuple);});
-
-		return iteration_ok && modification_ok;
+		return std::ranges::all_of(iterable,
+				[](auto const& tuple) { auto const [first, second] = tuple;  return first == second  && first == 3; });
 	}
 
-	constexpr bool test5() {
+	constexpr bool test_zip_uses_references() {
+		std::array<int, 4> arr {0,1,1,2};
+
+		{
+			auto iterable = itertools::zip(arr);
+			auto begin = iterable.begin();
+			auto end = iterable.end();
+
+			static_assert(std::same_as<std::tuple<int&>, decltype(begin)::value_type>);
+			static_assert(std::same_as<std::tuple<int&>, decltype(*begin)>);
+		}
+		{
+			auto iterable = itertools::zip(arr, arr, arr);
+			auto begin = iterable.begin();
+			auto end = iterable.end();
+
+			static_assert(std::same_as<std::tuple<int&, int&, int&>, decltype(begin)::value_type>);
+			static_assert(std::same_as<std::tuple<int&, int&, int&>, decltype(*begin)>);
+		}
+		{
+			auto iterable = itertools::zip(std::views::iota(15), arr, std::views::iota(15));
+			auto begin = iterable.begin();
+			auto end = iterable.end();
+
+			static_assert(std::same_as<std::tuple<int, int&, int>, decltype(begin)::value_type>);
+			static_assert(std::same_as<std::tuple<int, int&, int>, decltype(*begin)>);
+		}
 		return true;
-
 	}
 
-	constexpr bool test6() {
+	constexpr bool zip_handles_different_lengths() {
+		char str[] = "hello, this is a very long stringggggggggggggggggggggggggggggggggggggggggggg";
+		std::array vec {0,1,2,3,5,4,8,6,8};
+
+		auto iterable = itertools::zip(str, vec);
+		static_assert(std::same_as<std::tuple<char &, int &>, decltype(*iterable.begin())>);
+
+		std::size_t length = 0;
+		for (auto && _ : iterable)
+			++length;
+
+		return length == std::min(std::size(str), vec.size());
+	}
+
+
+	static_assert(test_zip_uses_references());
+	static_assert(zip_handles_different_lengths());
+	static_assert(zip_gives_values());
+	static_assert(zip_allows_mutation());
+
+	static_assert(test_enumerate_gives_values());
+	static_assert(enumerate_gives_values_in_correct_order());
+	static_assert(enumerate_allows_mutation());
+
+	constexpr bool chain_gives_values() {
+		int arr[] = {0,1,2,3,4,5,6,7};
+		auto iota = std::views::iota(8,14);
+		std::array big_array{0,0,0,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30};
+		auto counted = std::views::counted(big_array.begin() + 3, 6);
+		std::array arr2{20,21,22,23,24,25};
+
+		auto index_iter = std::views::iota(0).begin();
+
+		for (int elem : itertools::chain(arr, iota, counted, arr2)) {
+			if (elem != *index_iter)
+				return false;
+			++index_iter;
+		}
 		return true;
-
 	}
 
-	static_assert(test1());
-	static_assert(test2());
-	static_assert(test3());
-	static_assert(test4());
-	static_assert(test5());
-	static_assert(test6());
+	constexpr bool chain_useable_by_standard_algorithms() {
+
+		int arr[] = {0,1,2,3,4,5,6,7};
+		auto iota = std::views::iota(8,14);
+		std::array big_array{0,0,0,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30};
+		auto counted = std::views::counted(big_array.begin() + 3, 6);
+		std::array arr2{20,21,22,23,24,25};
+
+		auto chained = itertools::chain(arr, iota, counted, arr2);
+		bool all_non_neg = std::ranges::all_of(chained, [](int elem) { return elem >= 0;});
+
+		auto const all_nums = std::views::iota(0,26);
+		int const expected = std::reduce(all_nums.begin(), all_nums.end());
+
+		// Cannot use reduce or similar, since they do not support iterator+sentinel pairs.
+		// Cannot use std::views::common, because it cannot be used in constant expression
+		int sum = 0;
+		for (int i : chained)
+			sum += i;
+
+		return expected == sum && all_non_neg;
+	}
+
+	static_assert(chain_gives_values());
+	static_assert(chain_useable_by_standard_algorithms());
 
 } //end namespace ufsel::bit::tests

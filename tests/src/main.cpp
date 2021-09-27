@@ -12,6 +12,7 @@
 
 #include "bit_operations_test.hpp"
 #include "itertools_test.hpp"
+#include "traits_test.hpp"
 
 int main(int argc, char** argv) {
 
