@@ -28,7 +28,7 @@ SET(VALIDATION_FLAGS "-Werror=switch -Werror=return-type -Werror=stringop-overfl
 
 SET(COMMON_FLAGS "${DEVICE_FLAGS} ${OPTIMIZATIONS_FLAGS} ${DEFINES} ${VALIDATION_FLAGS} ${CONFIG_FILES}")
 
-SET(CMAKE_CXX_FLAGS_INIT "${COMMON_FLAGS} -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -Wno-volatile")
+SET(CMAKE_CXX_FLAGS_INIT "${COMMON_FLAGS} -fconcepts-diagnostics-depth=10000 -ftemplate-backtrace-limit=0 -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -Wno-volatile")
 
 SET(CMAKE_C_FLAGS_INIT "${COMMON_FLAGS} -Werror=implicit-function-declaration -Werror=int-conversion -Werror=incompatible-pointer-types")   
 
