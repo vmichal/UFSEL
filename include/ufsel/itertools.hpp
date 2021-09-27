@@ -29,33 +29,28 @@
 namespace ufsel::itertools {
 
 	namespace detail {
-		template<typename Iter, typename = void>
-		struct difference_type_for {
-			using type = std::ptrdiff_t;
+		template<typename ... Ranges>
+		struct zip_iterator_traits {
+			using difference_type = std::common_type_t<std::ranges::range_difference_t<Ranges>...>;
+			using value_type = decltype(functional::transform_tuple(std::declval<std::tuple<std::ranges::iterator_t<Ranges>...>>(), functional::dereference));
 		};
 
 		template<typename Iter>
-		struct difference_type_for<Iter, std::void_t<std::iter_difference_t<Iter>>> {
-			using type = std::iter_difference_t<Iter>;
-		};
+		concept one_can_be_dereferenced = requires (Iter iter) { *iter; };
 
 		template<typename ... Iter>
-		struct deduce_difference_type {
-			using type = std::common_type_t<typename difference_type_for<Iter>::type...>;
-		};
-
-		template<typename Iter>
-		concept can_be_dereferenced = requires (Iter iter) { *iter; };
+		concept can_be_dereferenced = (one_can_be_dereferenced<Iter> && ...);
 	}
 
-	template<typename ...Iter>
+	template<typename Traits, typename ...Iter>
 	struct zip_iterator {
-		using difference_type = typename detail::deduce_difference_type<Iter...>::type;
-
 		std::tuple<Iter...> iterators_;
 
+		using difference_type = typename Traits::difference_type;
+		using value_type = typename Traits::value_type;
+
 		[[nodiscard]]
-		constexpr auto operator*() const requires (detail::can_be_dereferenced<Iter> && ...) {
+		constexpr auto operator*() const requires detail::can_be_dereferenced<Iter...> {
 			return functional::transform_tuple(iterators_, functional::dereference);
 		}
 
@@ -96,11 +91,13 @@ namespace ufsel::itertools {
 
 	template<std::ranges::range ...Ranges>
 	struct zipped_iterable {
+		using my_traits = detail::zip_iterator_traits<Ranges...>;
 
 		std::tuple<Ranges...> ranges_;
 
+
 		template<typename ...Iters>
-		constexpr static zip_iterator<Iters...> zip_iterator_from_iter_tuple(std::tuple<Iters...> const &tuple) {
+		constexpr static zip_iterator<my_traits, Iters...> zip_iterator_from_iter_tuple(std::tuple<Iters...> const &tuple) {
 			return { tuple };
 		}
 
