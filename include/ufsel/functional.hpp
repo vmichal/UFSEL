@@ -29,7 +29,7 @@ namespace ufsel::functional {
 	constexpr auto pre_dec  = [](auto && x) { --x; };
 	constexpr auto post_inc = [](auto && x) { x++; };
 	constexpr auto post_dec = [](auto && x) { x--; };
-	constexpr auto dereference = [](auto && x) { return *x; };
+	constexpr auto dereference = [](auto && x) -> decltype(auto) { return *x; };
 
 	constexpr auto always_true = []{ return true; };
 	constexpr auto always_false = []{ return false; };
@@ -66,17 +66,23 @@ namespace ufsel::functional {
 	template<typename Fun, typename TupleT>
 	concept invocable_on_each_elem = detail::test_invocability_on_each_elem<Fun, TupleT>(traits::index_sequence_for_tuple_t<TupleT>{});
 
+	// Returns a tuple of passed arguments, but preserves cv and ref qualifiers
+	template<typename ... Types>
+	constexpr std::tuple<Types...> perfectly_forward_tuple(Types&&... types) {
+		return {std::forward<Types>(types)...};
+	}
+
 	namespace detail {
 		template<typename TupleT, typename Fun, std::size_t ... ints>
 		requires traits::can_use_index_sequence<TupleT, std::index_sequence<ints...>> && invocable_on_each_elem<Fun, TupleT>
 		constexpr auto transform_tuple(TupleT && tuple, Fun && fun, std::index_sequence<ints...>_) {
-			return std::tuple{ std::invoke(std::forward<Fun>(fun), std::get<ints>(tuple)) ... };
+			return perfectly_forward_tuple(std::invoke(std::forward<Fun>(fun), std::get<ints>(tuple)) ...);
 		}
 
 		template<typename TupleA, typename TupleB, typename Fun, std::size_t ... ints>
 		requires traits::can_use_index_sequence<TupleA, std::index_sequence<ints...>> && traits::can_use_index_sequence<TupleB, std::index_sequence<ints...>>
 		constexpr auto transform_tuples(TupleA && a, TupleB && b, Fun && fun, std::index_sequence<ints...>_) {
-			return std::tuple{ std::invoke(std::forward<Fun>(fun), std::get<ints>(a), std::get<ints>(b)) ... };
+			return perfectly_forward_tuple(std::invoke(std::forward<Fun>(fun), std::get<ints>(a), std::get<ints>(b)) ...);
 		}
 
 		template<typename TupleT, typename Fun, std::size_t ... ints>
