@@ -67,4 +67,7 @@ namespace ufsel::traits {
 	template<typename T>
 	using index_sequence_for_tuple_t = typename index_sequence_for_tuple<T>::type;
 
+	template<typename T>
+	concept has_tuple_size = requires { std::tuple_size<std::remove_cvref_t<T>>::value; };
+
 } // end namespace ufsel::traits

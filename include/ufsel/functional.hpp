@@ -118,4 +118,76 @@ namespace ufsel::functional {
 		return detail::reduce_over_tuple(std::forward<TupleT>(tuple), std::forward<Fun>(fun), std::forward<ElemT>(init), std::forward<Proj>(projection), traits::index_sequence_for_tuple_t<TupleT>{});
 	}
 
+	namespace detail {
+		// Like std::tuple_size, but supports any type T. If the specialization std::tuple_size<T> does not exist,
+		// the size is 1 (T is not tuple-like and does not contain any other tuple-like elements)
+		template<typename T>
+		struct generalized_tuple_size {
+			// Fallback for types for whichi no specialization of std::tuple_size exists
+			constexpr static std::size_t value = 1;
+		};
+
+		template<traits::has_tuple_size T>
+		struct generalized_tuple_size<T> {
+			// Specialization for types that support std::tuple_size. The generalized size of a tuple is
+			// the sum of generalized sizes of each element. These are calculated recursively
+
+			using decayed_self = std::remove_cvref_t<T>;
+
+			template<std::size_t ... indices>
+			constexpr static std::size_t branch_to_leaves(std::index_sequence<indices...> _) {
+				return (generalized_tuple_size<std::tuple_element_t<indices, decayed_self>>::value + ...);
+			}
+
+			constexpr static std::size_t count_nested_sizes() {
+				constexpr std::size_t N = std::tuple_size_v<decayed_self>;
+				return branch_to_leaves(std::make_index_sequence<N>{});
+			}
+
+			constexpr static std::size_t value = count_nested_sizes();
+		};
+
+		template<typename T>
+		constexpr std::size_t generalized_tuple_size_v = generalized_tuple_size<T>::value;
+
+		// Takes an object (nested tuple) and accesses the element specified by LeafIndex, searching in the NextBranchIndex-th element
+		// of arg. If the desired object is nested within this branch, recursively descend the tree until the leaf is reached.
+		// Otherwise try the next branch leaving the current layer.
+		template<std::size_t LeafIndex, std::size_t NextBranchIndex, std::size_t AlreadySeenLeaves, typename T>
+		constexpr decltype(auto) get_nested_tuple_element(T arg) {
+			//TODO the argument arg is not taken by universal reference. Investigate whether it is a problem or not.
+			if constexpr (!traits::has_tuple_size<T>) {
+				// We have found the leaf. Recursive descend is finished, return the value.
+				static_assert(LeafIndex == AlreadySeenLeaves);
+				static_assert(NextBranchIndex == 0);
+				return arg;
+			}
+			else {
+				using branch_t = std::tuple_element_t<NextBranchIndex, std::remove_cvref_t<T>>;
+				constexpr std::size_t branch_size = generalized_tuple_size_v<branch_t>;
+				if constexpr (LeafIndex < AlreadySeenLeaves + branch_size) {
+					// the searched for leaf is nested within this branch. Go one layer deeper into the nested tuple.
+					return get_nested_tuple_element<LeafIndex, 0, AlreadySeenLeaves, branch_t>(std::get<NextBranchIndex>(arg));
+				}
+				else { // continue searching in the next branch
+					return get_nested_tuple_element<LeafIndex, NextBranchIndex + 1, AlreadySeenLeaves + branch_size>(std::forward<T>(arg));
+				}
+			}
+		}
+
+		// Helper function for flatten(), needed to deduce pack of indices into the tuple to decompose.
+		template<typename T, std::size_t ... indices>
+		constexpr auto do_flatten(T && arg, std::index_sequence<indices...> _) {
+			return perfectly_forward_tuple(get_nested_tuple_element<indices, 0, 0>(std::forward<T>(arg))...);
+		}
+	}
+
+	// Takes a tuple-like object with other (nested) tuple-like objects and returns a new tuple containing only the most nested elements
+	// that were not tuple-like anymore. More precisely - traverses the oriented tree made of nested tuple-like objects
+	// and returns a tuple of leaves.
+	template<typename T>
+	constexpr auto flatten(T && arg) {
+		return detail::do_flatten(std::forward<T>(arg), std::make_index_sequence<detail::generalized_tuple_size_v<T>>{});
+	}
+
 } //end namespace ufsel::functional
