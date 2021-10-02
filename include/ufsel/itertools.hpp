@@ -225,14 +225,14 @@ namespace ufsel::itertools {
 	template<std::ranges::range ... Ranges>
 	[[nodiscard]]
 	constexpr chained_iterable<false, Ranges...> chain(Ranges&& ... ranges) {
-		return {{ranges...}};
+		return {{std::forward<Ranges>(ranges)...}};
 	}
 
 	// Like chain(), but preserves references, when the underlying ranges support them.
 	template<std::ranges::range ... Ranges>
 	[[nodiscard]]
 	constexpr chained_iterable<true, Ranges...> chain_ref(Ranges&& ... ranges) {
-		return {{ranges...}};
+		return {{ std::forward<Ranges>(ranges)...}};
 	}
 
 	// Satisfied iff all ranges in the pack support references when traversing elements
@@ -240,6 +240,75 @@ namespace ufsel::itertools {
 	concept can_form_chain_while_preserving_references = requires {
 		typename chained_iterable<true, Ranges...>;
 	};
+
+	template<typename Iter>
+	struct flattening_iterator {
+		using difference_type = std::ptrdiff_t; // TODO maybe use std::common_type_t<std::ranges::range_difference_t<Iters>...>
+
+		Iter iter_;
+
+		[[nodiscard]]
+		constexpr auto operator*() const requires detail::can_be_dereferenced<Iter> {
+			return functional::flatten(*iter_);
+		}
+
+		template<typename OtherIter>
+		[[nodiscard]]
+		friend constexpr bool operator!=(flattening_iterator<Iter> const& lhs, flattening_iterator<OtherIter> const& rhs) {
+			return lhs.iter_ != rhs.iter_;
+		}
+
+		template<typename OtherIter>
+		[[nodiscard]]
+		friend constexpr bool operator==(flattening_iterator<Iter> const& lhs, flattening_iterator<OtherIter> const& rhs) {
+			return !(lhs != rhs);
+		}
+
+		constexpr flattening_iterator& operator++() {
+			++iter_;
+			return *this;
+		}
+
+		constexpr flattening_iterator& operator--() {
+			--iter_;
+			return *this;
+		}
+
+		constexpr flattening_iterator operator++(int) {
+			auto copy = *this;
+			++*this;
+			return copy;
+		}
+
+		constexpr flattening_iterator operator--(int) {
+			auto copy = *this;
+			--*this;
+			return copy;
+		}
+
+		//TODO missing operators for random access. They may be implemented later
+	};
+
+	template<std::ranges::range Range>
+	struct flattening_iterable {
+		Range range_;
+
+		[[nodiscard]]
+		constexpr flattening_iterator<std::ranges::iterator_t<Range>> begin() const {
+			return {{range_.begin()}};
+		}
+
+		[[nodiscard]]
+		constexpr flattening_iterator<std::ranges::sentinel_t<Range>> end() const {
+			return {{range_.end()}};
+		}
+	};
+
+	template<std::ranges::range Range>
+	[[nodiscard]]
+	constexpr flattening_iterable<Range> flatten_ranges(Range&& ranges) {
+		return {{ std::forward<Range>(ranges) }};
+	}
 
 } //end namespace ufsel::itertools
 

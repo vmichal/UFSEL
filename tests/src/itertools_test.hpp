@@ -215,9 +215,48 @@ namespace ufsel::itertools::tests {
 	static_assert(!can_form_chain_while_preserving_references<std::array<int, 10>,std::ranges::iota_view<int, int>>);
 	static_assert(!can_form_chain_while_preserving_references<std::array<int, 10>, std::vector<int>, std::string, std::ranges::iota_view<int, int>>);
 
+	constexpr bool flatten_gives_correct_types() {
+		std::array<int, 2> vec {0,1};
+		std::array<int, 15> arr{0,1,2,3,4,5,6,7,8,9,10,11,12,13,14};
+		char str [] = "mjuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu";
+
+		auto zip1 = itertools::zip(vec, arr);
+		auto zip2 = itertools::zip(zip1, str);
+
+		auto enumerated = itertools::enumerate(zip2);
+
+		auto flattened = itertools::flatten_ranges(enumerated);
+		auto begin = flattened.begin();
+		auto end = flattened.end();
+
+		auto [index, v, a, s] = *begin;
+		static_assert(std::same_as<std::size_t, decltype(index)>);
+		static_assert(std::same_as<int&, decltype(a)>);
+		static_assert(std::same_as<int&, decltype(v)>);
+		static_assert(std::same_as<char&, decltype(s)>);
+
+		return true;
+	}
+
+	constexpr bool flatten_preserves_references() {
+		int int_array[] = {0,1,2,3,4};
+		char char_array[] = "abcde";
+
+		for (auto [index, i, c] : itertools::flatten_ranges(itertools::enumerate(itertools::zip(int_array, char_array)))) {
+			if (index != i)
+				return false;
+			i = c;
+			++c;
+		}
+		return int_array[0] == 'a' && int_array[1] == 'b' && int_array[2] == 'c' && int_array[3] == 'd' && int_array[4] == 'e';
+	}
+
 	static_assert(chain_gives_values());
 	static_assert(chain_useable_by_standard_algorithms());
 	static_assert(chain_uses_values());
 	static_assert(chain_uses_references());
+	static_assert(flatten_gives_correct_types());
+	static_assert(flatten_preserves_references());
+
 
 } //end namespace ufsel::bit::tests
