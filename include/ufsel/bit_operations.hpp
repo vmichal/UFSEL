@@ -285,16 +285,12 @@ namespace ufsel::bit {
 
 	namespace impl {
 
-		/*Readonly proxy class mediating access to contiguous subsequence of bits of an integer type T
-
-		Implicitly convertible to T (this implicit conversion reads and returns the underlying bitfield)
-		It should be noted that the value is shifted before being returned.
-		This way underlying bitfield behaves as if it started at the lsb*/
+		// Contains functionality shared between bit_proxy and mutable_bit_proxy
 		template<typename UnderlyingT>
-		struct bit_proxy {
+		struct bit_proxy_base {
 			static_assert(impl::is_sensible_integral_v<UnderlyingT>, "Oh come on, gimme something sensible.");
-
-			UnderlyingT const& value_;
+			//TODO consider asserting that UnderlyingT is underlying type for ExpositionT
+			UnderlyingT & value_;
 			unsigned const start_, length_;
 
 			[[nodiscard]]
@@ -314,41 +310,31 @@ namespace ufsel::bit {
 			}
 		};
 
-		/*Proxy class allowing access and modification of specified contiguous subsequence of bits of given integer
+		/*Readonly proxy class mediating access to contiguous subsequence of bits of an integer type UnderlyingT
+		exposing them as value of type ExpositionT (typically a scopen enumeration or similar).
+
+		Implicitly convertible to ExpositionT (this implicit conversion reads and returns the underlying bitfield)
+		It should be noted that the value is shifted before being returned.
+		This way underlying bitfield behaves as if it started at the lsb.*/
+		template<typename UnderlyingT>
+		using bit_proxy = bit_proxy_base<UnderlyingT const>;
+
+		/*Proxy class allowing access and modification of specified contiguous subsequence of bits of given integer UnderlyingT
+		using values of type ExpositionT (typically a scopen enumeration or similar).
 
 		Implicitly convertible to T (this implicit conversion reads and returns the underlying value)
 
 		Assignable from T. Such operation overwrites underlying bits using the new value (if assigned to bitfield is
 		not wide enough, only the lowest bits of the assigned value are taken, the rest discarded*/
 		template<typename UnderlyingT>
-		struct mutable_bit_proxy {
-			static_assert(impl::is_sensible_integral_v<UnderlyingT>, "Oh come on, gimme something sensible.");
-			UnderlyingT& value_;
-			unsigned const start_, length_;
-
-			[[nodiscard]]
-			constexpr UnderlyingT unshifted() const {
-				unsigned const end = start_ + length_ - 1;
-				return value_ & bitmask_between(end, start_);
-			}
-
-			[[nodiscard]]
-			constexpr UnderlyingT shifted() const {
-				return (value_ >> start_) & bitmask_of_width<UnderlyingT>(length_);
-			}
-
-			[[nodiscard]]
-			constexpr operator UnderlyingT() const {
-				return shifted();
-			}
-
-			constexpr mutable_bit_proxy& operator=(UnderlyingT rhs) {
+		struct mutable_bit_proxy  : public bit_proxy_base<UnderlyingT> {
+			constexpr mutable_bit_proxy& operator=(UnderlyingT const rhs) {
 				auto const mask = bitmask_of_width<UnderlyingT>(this->length_);
-				modify(std::ref(this->value_), mask, static_cast<UnderlyingT>(rhs & mask), this->start_);
+				modify(std::ref(this->value_), mask, static_cast<UnderlyingT>(rhs) & mask, this->start_);
 				return *this;
 			}
 
-			constexpr mutable_bit_proxy& operator=(mutable_bit_proxy /*This T is redundant because of injected class name*/<UnderlyingT> const& rhs) {
+			constexpr mutable_bit_proxy& operator=(mutable_bit_proxy const& rhs) {
 				return *this = static_cast<UnderlyingT>(rhs);
 			}
 		};
