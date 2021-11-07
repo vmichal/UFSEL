@@ -290,26 +290,26 @@ namespace ufsel::bit {
 		Implicitly convertible to T (this implicit conversion reads and returns the underlying bitfield)
 		It should be noted that the value is shifted before being returned.
 		This way underlying bitfield behaves as if it started at the lsb*/
-		template<typename T>
+		template<typename UnderlyingT>
 		struct bit_proxy {
-			static_assert(impl::is_sensible_integral_v<T>, "Oh come on, gimme something sensible.");
+			static_assert(impl::is_sensible_integral_v<UnderlyingT>, "Oh come on, gimme something sensible.");
 
-			T const& value_;
+			UnderlyingT const& value_;
 			unsigned const start_, length_;
 
 			[[nodiscard]]
-			constexpr T unshifted() const {
+			constexpr UnderlyingT unshifted() const {
 				unsigned const end = start_ + length_ - 1;
 				return value_ & bitmask_between(end, start_);
 			}
 
 			[[nodiscard]]
-			constexpr T shifted() const {
-				return (value_ >> start_) & bitmask_of_width<T>(length_);
+			constexpr UnderlyingT shifted() const {
+				return (value_ >> start_) & bitmask_of_width<UnderlyingT>(length_);
 			}
 
 			[[nodiscard]]
-			constexpr operator T() const {
+			constexpr operator UnderlyingT() const {
 				return shifted();
 			}
 		};
@@ -320,36 +320,36 @@ namespace ufsel::bit {
 
 		Assignable from T. Such operation overwrites underlying bits using the new value (if assigned to bitfield is
 		not wide enough, only the lowest bits of the assigned value are taken, the rest discarded*/
-		template<typename T>
+		template<typename UnderlyingT>
 		struct mutable_bit_proxy {
-			static_assert(impl::is_sensible_integral_v<T>, "Oh come on, gimme something sensible.");
-			T& value_;
+			static_assert(impl::is_sensible_integral_v<UnderlyingT>, "Oh come on, gimme something sensible.");
+			UnderlyingT& value_;
 			unsigned const start_, length_;
 
 			[[nodiscard]]
-			constexpr T unshifted() const {
+			constexpr UnderlyingT unshifted() const {
 				unsigned const end = start_ + length_ - 1;
 				return value_ & bitmask_between(end, start_);
 			}
 
 			[[nodiscard]]
-			constexpr T shifted() const {
-				return (value_ >> start_) & bitmask_of_width<T>(length_);
+			constexpr UnderlyingT shifted() const {
+				return (value_ >> start_) & bitmask_of_width<UnderlyingT>(length_);
 			}
 
 			[[nodiscard]]
-			constexpr operator T() const {
+			constexpr operator UnderlyingT() const {
 				return shifted();
 			}
 
-			constexpr mutable_bit_proxy& operator=(T rhs) {
-				auto const mask = bitmask_of_width<T>(this->length_);
-				modify(std::ref(this->value_), mask, static_cast<T>(rhs & mask), this->start_);
+			constexpr mutable_bit_proxy& operator=(UnderlyingT rhs) {
+				auto const mask = bitmask_of_width<UnderlyingT>(this->length_);
+				modify(std::ref(this->value_), mask, static_cast<UnderlyingT>(rhs & mask), this->start_);
 				return *this;
 			}
 
-			constexpr mutable_bit_proxy& operator=(mutable_bit_proxy /*This T is redundant because of injected class name*/<T> const& rhs) {
-				return *this = static_cast<T>(rhs);
+			constexpr mutable_bit_proxy& operator=(mutable_bit_proxy /*This T is redundant because of injected class name*/<UnderlyingT> const& rhs) {
+				return *this = static_cast<UnderlyingT>(rhs);
 			}
 		};
 
@@ -546,13 +546,13 @@ namespace ufsel::bit {
 	Underlying integer is assigned during construction. It is either stored using local copy
 	or a reference, depending on the value of template parameter 'use_reference'. If a reference is used
 	and the underlying value is mutated, this modification propagates to the original integer object.*/
-	template<bool use_reference, typename T = machine_word>
+	template<bool use_reference, typename UnderlyingT = machine_word>
 	struct sliceable {
 		//Object stores either an integer directly, or stores a reference wrapper.
 		//Both the constructor's parameter and internal storage change type accordingly
 
-		using underlying_type = typename impl::deduce_underlying_type_for<T>::type;
-		using storage_type = typename impl::deduce_sliceable_storage_type_for<use_reference, T>::type;
+		using underlying_type = typename impl::deduce_underlying_type_for<UnderlyingT>::type;
+		using storage_type = typename impl::deduce_sliceable_storage_type_for<use_reference, UnderlyingT>::type;
 		static_assert(impl::is_sensible_integral_v<underlying_type>);
 
 		storage_type value_;
@@ -560,7 +560,7 @@ namespace ufsel::bit {
 		explicit constexpr sliceable(storage_type val) : value_{ val } {}
 
 		template<std::size_t N> requires requires {
-			impl::is_specialization_of_bitset<T>::value;
+			impl::is_specialization_of_bitset<UnderlyingT>::value;
 			impl::is_valid_integer_width<N>;
 		}
 		explicit constexpr sliceable(std::bitset<N> const &val) : value_( val.to_ullong() ) {}
@@ -597,28 +597,28 @@ namespace ufsel::bit {
 	};
 
 	//Specialization of sliceable, takes integer by value. Preferred over direct specialization of sliceable
-	template<typename T>
-	struct sliceable_value : public sliceable<false, T> {
-		using base = sliceable<false, T>;
+	template<typename UnderlyingT>
+	struct sliceable_value : public sliceable<false, UnderlyingT> {
+		using base = sliceable<false, UnderlyingT>;
 		using base::base;
 	};
 
 	//Specialization of sliceable, takes integer by reference. Preferred over direct specialization of sliceable
-	template<typename T>
-	struct sliceable_reference : public sliceable<true, T> {
-		using base = sliceable<true, T>;
+	template<typename UnderlyingT>
+	struct sliceable_reference : public sliceable<true, UnderlyingT> {
+		using base = sliceable<true, UnderlyingT>;
 		using base::base;
 	};
 
 	/* Takes a reference to a register, reads its value and internally creates a sliceable_value with this initial value.
 	All bitwise accesses are forwarded to this sliceable_value which gets modified. The final value is written
 	back into the register when lifetime of this object ends (during the destructor call). */
-	template<typename T = machine_word>
-	struct sliceable_with_deffered_writeback : public sliceable_value<T> {
+	template<typename UnderlyingT = machine_word>
+	struct sliceable_with_deffered_writeback : public sliceable_value<UnderlyingT> {
 
-		T& reg_reference_;
+		UnderlyingT& reg_reference_;
 
-		constexpr sliceable_with_deffered_writeback(T& reg) : sliceable_value<T>{reg}, reg_reference_{reg} {}
+		constexpr sliceable_with_deffered_writeback(UnderlyingT& reg) : sliceable_value<UnderlyingT>{reg}, reg_reference_{reg} {}
 
 	#if __cplusplus > 201703
 		constexpr /*For compatibility with C++17 projects. Constexpr destructor has been added in C++20 */
@@ -637,11 +637,11 @@ namespace ufsel::bit {
 
 
 	//Deduction guides for the two specializations of sliceable
-	template<typename T>
-	sliceable_value(T)->sliceable_value<T>;
+	template<typename UnderlyingT>
+	sliceable_value(UnderlyingT)->sliceable_value<UnderlyingT>;
 
-	template<typename T>
-	sliceable_reference(T&)->sliceable_reference<T>;
+	template<typename UnderlyingT>
+	sliceable_reference(UnderlyingT&)->sliceable_reference<UnderlyingT>;
 
 	//TODO document this
 	template<typename Cont>
