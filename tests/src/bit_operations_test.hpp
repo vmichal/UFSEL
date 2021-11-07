@@ -260,6 +260,36 @@ namespace ufsel::bit::tests {
 	static_assert(test26());
 	static_assert(test27());
 
+	// Test new exposition types of sliceable_*
+
+	namespace test28 {
+
+		enum class letters { A = 'A', B, C, D, E, F, G, H, I, J, K, L };
+		static_assert(static_cast<std::uint8_t>(letters::L) == 'L', "Sanity check that the enumeration is written correctly.");
+
+		// Make sure that sliceable_reference with different Exposition type is capable of modifying underlying bytes of storage.
+		constexpr bool test() {
+			using namespace ufsel;
+
+			using underlying_t = std::uint32_t;
+			underlying_t string = 0;
+
+			bit::sliceable_reference normal_sliceable{string};
+			static_assert(std::same_as<decltype(normal_sliceable[3_to, 0].shifted()), underlying_t>);
+
+			bit::sliceable_reference casting_sliceable = normal_sliceable.decode_as<letters>();
+
+			// Implicitly converting values from enumeration type to underlying bits
+			casting_sliceable[ 7_to, 0]  = letters::H;
+			casting_sliceable[15_to, 8]  = letters::E;
+			casting_sliceable[23_to, 16] = letters::L;
+			casting_sliceable[31_to, 24] = letters::I;
+
+			return string == 'H' + ('E' << 8) + ('L' << 16) + ('I' << 24);
+		}
+	}
+	static_assert(test28::test());
+
 
 
 } //end namespace ufsel::bit::tests
