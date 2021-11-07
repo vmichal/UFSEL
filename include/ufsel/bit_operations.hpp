@@ -286,7 +286,7 @@ namespace ufsel::bit {
 	namespace impl {
 
 		// Contains functionality shared between bit_proxy and mutable_bit_proxy
-		template<typename UnderlyingT>
+		template<typename UnderlyingT, typename ExpositionT = UnderlyingT>
 		struct bit_proxy_base {
 			static_assert(impl::is_sensible_integral_v<UnderlyingT>, "Oh come on, gimme something sensible.");
 			//TODO consider asserting that UnderlyingT is underlying type for ExpositionT
@@ -300,12 +300,12 @@ namespace ufsel::bit {
 			}
 
 			[[nodiscard]]
-			constexpr UnderlyingT shifted() const {
-				return (value_ >> start_) & bitmask_of_width<UnderlyingT>(length_);
+			constexpr ExpositionT shifted() const {
+				return static_cast<ExpositionT>((value_ >> start_) & bitmask_of_width<UnderlyingT>(length_));
 			}
 
 			[[nodiscard]]
-			constexpr operator UnderlyingT() const {
+			constexpr operator ExpositionT() const {
 				return shifted();
 			}
 		};
@@ -316,8 +316,8 @@ namespace ufsel::bit {
 		Implicitly convertible to ExpositionT (this implicit conversion reads and returns the underlying bitfield)
 		It should be noted that the value is shifted before being returned.
 		This way underlying bitfield behaves as if it started at the lsb.*/
-		template<typename UnderlyingT>
-		using bit_proxy = bit_proxy_base<UnderlyingT const>;
+		template<typename UnderlyingT, typename ExpositionT = UnderlyingT>
+		using bit_proxy = bit_proxy_base<UnderlyingT const, ExpositionT>;
 
 		/*Proxy class allowing access and modification of specified contiguous subsequence of bits of given integer UnderlyingT
 		using values of type ExpositionT (typically a scopen enumeration or similar).
@@ -326,16 +326,16 @@ namespace ufsel::bit {
 
 		Assignable from T. Such operation overwrites underlying bits using the new value (if assigned to bitfield is
 		not wide enough, only the lowest bits of the assigned value are taken, the rest discarded*/
-		template<typename UnderlyingT>
-		struct mutable_bit_proxy  : public bit_proxy_base<UnderlyingT> {
-			constexpr mutable_bit_proxy& operator=(UnderlyingT const rhs) {
+		template<typename UnderlyingT, typename ExpositionT = UnderlyingT>
+		struct mutable_bit_proxy  : public bit_proxy_base<UnderlyingT, ExpositionT> {
+			constexpr mutable_bit_proxy& operator=(ExpositionT const rhs) {
 				auto const mask = bitmask_of_width<UnderlyingT>(this->length_);
 				modify(std::ref(this->value_), mask, static_cast<UnderlyingT>(rhs) & mask, this->start_);
 				return *this;
 			}
 
 			constexpr mutable_bit_proxy& operator=(mutable_bit_proxy const& rhs) {
-				return *this = static_cast<UnderlyingT>(rhs);
+				return *this = static_cast<ExpositionT>(rhs);
 			}
 		};
 
@@ -532,7 +532,7 @@ namespace ufsel::bit {
 	Underlying integer is assigned during construction. It is either stored using local copy
 	or a reference, depending on the value of template parameter 'use_reference'. If a reference is used
 	and the underlying value is mutated, this modification propagates to the original integer object.*/
-	template<bool use_reference, typename UnderlyingT = machine_word>
+	template<bool use_reference, typename UnderlyingT = machine_word, typename ExpositionT = UnderlyingT>
 	struct sliceable {
 		//Object stores either an integer directly, or stores a reference wrapper.
 		//Both the constructor's parameter and internal storage change type accordingly
@@ -552,22 +552,22 @@ namespace ufsel::bit {
 		explicit constexpr sliceable(std::bitset<N> const &val) : value_( val.to_ullong() ) {}
 
 		//Accesses some contiguous subsequence of bits for reading only
-		[[nodiscard]] constexpr impl::bit_proxy<underlying_type> operator[](slice slice) const {
-			return impl::bit_proxy<underlying_type>{ value_, slice.offset, slice.width };
+		[[nodiscard]] constexpr impl::bit_proxy<underlying_type, ExpositionT> operator[](slice slice) const {
+			return { value_, slice.offset, slice.width };
 		}
 
 		//Accesses some contiguous subsequence of bits, allows mutation
-		[[nodiscard]] constexpr impl::mutable_bit_proxy<underlying_type> operator[](slice slice) {
-			return impl::mutable_bit_proxy<underlying_type>{ value_, slice.offset, slice.width };
+		[[nodiscard]] constexpr impl::mutable_bit_proxy<underlying_type, ExpositionT> operator[](slice slice) {
+			return { value_, slice.offset, slice.width };
 		}
 
 		//Accesses single underlying bit, readonly
-		[[nodiscard]] constexpr impl::bit_proxy<underlying_type> operator[](unsigned index) const {
+		[[nodiscard]] constexpr impl::bit_proxy<underlying_type, ExpositionT> operator[](unsigned index) const {
 			return this->operator[](slice{ index, 1 });
 		}
 
 		//Accesses single underlying bit, allows mutation
-		[[nodiscard]] constexpr impl::mutable_bit_proxy<underlying_type> operator[](unsigned index) {
+		[[nodiscard]] constexpr impl::mutable_bit_proxy<underlying_type, ExpositionT> operator[](unsigned index) {
 			return this->operator[](slice{ index, 1 });
 		}
 
@@ -580,31 +580,45 @@ namespace ufsel::bit {
 		[[nodiscard]] constexpr operator underlying_type() const {
 			return value();
 		}
+
+		// Changes the exposition type of sliceable
+		template<typename NewExpositionType>
+		[[nodiscard]] constexpr sliceable<use_reference, UnderlyingT, NewExpositionType> decode_as() const {
+			return sliceable<use_reference, UnderlyingT, NewExpositionType>{value_};
+		}
 	};
 
 	//Specialization of sliceable, takes integer by value. Preferred over direct specialization of sliceable
-	template<typename UnderlyingT>
-	struct sliceable_value : public sliceable<false, UnderlyingT> {
-		using base = sliceable<false, UnderlyingT>;
+	template<typename UnderlyingT, typename ExpositionT>
+	struct sliceable_value : public sliceable<false, UnderlyingT, ExpositionT> {
+		using base = sliceable<false, UnderlyingT, ExpositionT>;
 		using base::base;
+
+		// Constructor from the base class to support syntax like
+		// bit::sliceable_value casting_sliceable = normal_sliceable.decode_as<letters>();
+		constexpr sliceable_value(base const& rhs) : sliceable_value(rhs.value_) {}
 	};
 
 	//Specialization of sliceable, takes integer by reference. Preferred over direct specialization of sliceable
-	template<typename UnderlyingT>
-	struct sliceable_reference : public sliceable<true, UnderlyingT> {
-		using base = sliceable<true, UnderlyingT>;
+	template<typename UnderlyingT, typename ExpositionT>
+	struct sliceable_reference : public sliceable<true, UnderlyingT, ExpositionT> {
+		using base = sliceable<true, UnderlyingT, ExpositionT>;
 		using base::base;
+
+		// Constructor from the base class to support syntax like
+		// bit::sliceable_value casting_sliceable = normal_sliceable.decode_as<letters>();
+		constexpr sliceable_reference(base const& rhs) : sliceable_reference(rhs.value_) {}
 	};
 
 	/* Takes a reference to a register, reads its value and internally creates a sliceable_value with this initial value.
 	All bitwise accesses are forwarded to this sliceable_value which gets modified. The final value is written
 	back into the register when lifetime of this object ends (during the destructor call). */
-	template<typename UnderlyingT = machine_word>
-	struct sliceable_with_deffered_writeback : public sliceable_value<UnderlyingT> {
+	template<typename UnderlyingT = machine_word, typename ExpositionT = UnderlyingT>
+	struct sliceable_with_deffered_writeback : public sliceable_value<UnderlyingT, ExpositionT> {
 
 		UnderlyingT& reg_reference_;
 
-		constexpr sliceable_with_deffered_writeback(UnderlyingT& reg) : sliceable_value<UnderlyingT>{reg}, reg_reference_{reg} {}
+		constexpr sliceable_with_deffered_writeback(UnderlyingT& reg) : sliceable_value<UnderlyingT, ExpositionT>{reg}, reg_reference_{reg} {}
 
 	#if __cplusplus > 201703
 		constexpr /*For compatibility with C++17 projects. Constexpr destructor has been added in C++20 */
@@ -619,15 +633,24 @@ namespace ufsel::bit {
 			reg_reference_ = this->value();
 		}
 
+		// Changes the exposition type of sliceable
+		template<typename NewExpositionType>
+		[[nodiscard]] sliceable_with_deffered_writeback<UnderlyingT, NewExpositionType> decode_as() const {
+			return sliceable_with_deffered_writeback<UnderlyingT, NewExpositionType>{*this};
+		}
 	};
 
 
 	//Deduction guides for the two specializations of sliceable
-	template<typename UnderlyingT>
-	sliceable_value(UnderlyingT)->sliceable_value<UnderlyingT>;
+	template<typename T>
+	sliceable_value(T)->sliceable_value<T, T>;
+	template<typename UnderlyingT, typename ExpositionT>
+	sliceable_value(sliceable<false, UnderlyingT, ExpositionT>) -> sliceable_value<UnderlyingT, ExpositionT>;
 
-	template<typename UnderlyingT>
-	sliceable_reference(UnderlyingT&)->sliceable_reference<UnderlyingT>;
+	template<typename T>
+	sliceable_reference(T&)->sliceable_reference<T, T>;
+	template<typename UnderlyingT, typename ExpositionT>
+	sliceable_reference(sliceable<true, UnderlyingT, ExpositionT>) -> sliceable_reference<UnderlyingT, ExpositionT>;
 
 	//TODO document this
 	template<typename Cont>
