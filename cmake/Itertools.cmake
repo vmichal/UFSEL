@@ -16,7 +16,7 @@ endif()
 set(Itertools_guard YES)
 
 include(${CMAKE_CURRENT_LIST_DIR}/AddIncludePaths.cmake)
-include(${CMAKE_CURRENT_LIST_DIR}/Itertools.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/Functional.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/Traits.cmake)
 
 #Define symbol to turn on required headers.
