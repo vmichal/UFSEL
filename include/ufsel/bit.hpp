@@ -19,3 +19,57 @@
 
 #include "bit_iterator.hpp"
 #include "bit_operations.hpp"
+
+namespace ufsel::bit {
+
+	// TODO find a good place for this. Putting it into bit_operations.hpp causes circular dependency.
+
+	template<typename T = machine_word>
+	struct split_field {
+		T field_mask;
+
+		[[nodiscard]]
+		constexpr T register_from_value(std::integral auto value) const {
+			// Assume that all bits of the field are to be set. Traverse all bits of field value
+			// and clear bits of mask corresponding to cleared bits of value
+
+			// Iterate over set bits in mask, returning bit proxy each time
+			auto iter_over_value = (iterate(value) | iter::lvl::all_bits | iter::dir::fromLSB | iter::ret::bitmasks).begin();
+
+			T mutable_mask_copy = field_mask;
+			for (auto bit_proxy : iterate_mutable(mutable_mask_copy) | iter::lvl::ones | iter::dir::fromLSB | iter::ret::proxy) {
+				// If the i-th bit (lsb has index 0) of new field value is cleared, clear
+				// the i-th set bit in mask (i.e. the i-th bit of register field)
+				if (*iter_over_value)
+					bit_proxy = 0;
+				++iter_over_value;
+			}
+			return mutable_mask_copy;
+		}
+
+		[[nodiscard]]
+		constexpr T register_to_value(std::integral auto reg) const {
+			// Assume that the value of register field has all bits zero by default.
+			// Go through set bits of field_mask (identifying bits belonging to this register)
+			// and if i-th bit of field is set, set the i-th bit of intermediate value.
+			// When all bits of the field have been visited, the result contains value of this register.
+			T result = 0;
+			auto iter_over_result = (iterate_mutable(result) | iter::lvl::all_bits | iter::ret::proxy | iter::dir::fromLSB).begin();
+
+			for (auto const bitmask : iterate(field_mask) | iter::lvl::ones | iter::ret::bitmasks | iter::dir::fromLSB) {
+				if (reg & bitmask)
+					*iter_over_result = 1;
+				++iter_over_result;
+			}
+
+			return result;
+		}
+	};
+
+	// Deduction guide for split_field
+	template<typename T>
+	split_field(T) -> split_field<T>;
+
+
+} //end namespace ufsel::bit
+

@@ -290,6 +290,26 @@ namespace ufsel::bit::tests {
 	}
 	static_assert(test28::test());
 
+	// Test (de)composition of split register fields
+
+	constexpr bool test29() {
+		constexpr std::uint32_t field_mask     = 0b1010'0000'1111'0000;
+		constexpr std::uint32_t register_value = 0b1000'0000'0001'1111;
+
+		return split_field{field_mask}.register_to_value(register_value) == 0b10'0001;
+	}
+
+	constexpr bool test30() {
+		constexpr std::uint32_t field_mask = 0b1010'0000'1111'0000;
+		constexpr std::uint32_t field_value = 0b111'000;
+
+		auto const reg_value = split_field{field_mask}.register_from_value(field_value);
+		return split_field{field_mask}.register_to_value(reg_value) == field_value;
+	}
+
+	static_assert(test29());
+	static_assert(test30());
+
 
 
 } //end namespace ufsel::bit::tests
