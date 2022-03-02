@@ -19,6 +19,8 @@
 
 #include <ufsel/bit.hpp>
 
+#include "helpers.hpp"
+
 namespace ufsel::bit::tests {
 
 	constexpr bool test1() {
@@ -292,14 +294,61 @@ namespace ufsel::bit::tests {
 
 	// Test (de)composition of split register fields
 
+	// Test that whenever the field mask and set of ones in the register value have empty
+	// intersection, the field value is zero.
 	constexpr bool test29() {
+		return split_field{0}.register_to_value(0xff'ff'ff'ff) == 0;
+	}
+
+	constexpr bool test30() {
+		return split_field{0xff'ff'ff'ff}.register_to_value(1) == 1;
+	}
+
+	constexpr bool test31a() {
+		return split_field{0xf0}.register_from_value(13) == 13 << 4;
+	}
+
+	constexpr bool test31b() {
+		return split_field{0b1100'0011}.register_from_value(0b1111) == 0b1100'0011;
+	}
+
+	constexpr bool test31c() {
+		return split_field{0xff'00'00'ff}.register_from_value(140) == 140;
+	}
+
+	constexpr bool test31d() {
+		return split_field{0xff'00'01'fe}.register_from_value(140) == 140 << 1;
+	}
+
+	constexpr bool test31e() {
+		return split_field{0xff'00'ff'01}.register_from_value(0b111) == 0x301;
+	}
+
+	constexpr bool test31f() {
+		return split_field{0xaa'aa'aa'aa}.register_from_value(0xff'ff'ff'ff) == 0xaa'aa'aa'aa;
+	}
+
+	constexpr bool test31g() {
+		return split_field{0b1010'0101}.register_from_value(0b0110) == 0b0010'0100;
+	}
+
+	constexpr bool test31h() {
+		return split_field{0b1010'0101}.register_to_value(0b1111'1111) == 0b1111;
+	}
+
+	constexpr bool test31i() {
+		constexpr auto value = split_field{0b1111'1010'0101}.register_to_value(0b1010'1111'1111);
+		return value == 0b1010'1111;
+	}
+
+	constexpr bool test32() {
 		constexpr std::uint32_t field_mask     = 0b1010'0000'1111'0000;
 		constexpr std::uint32_t register_value = 0b1000'0000'0001'1111;
 
 		return split_field{field_mask}.register_to_value(register_value) == 0b10'0001;
 	}
 
-	constexpr bool test30() {
+	constexpr bool test33() {
 		constexpr std::uint32_t field_mask = 0b1010'0000'1111'0000;
 		constexpr std::uint32_t field_value = 0b111'000;
 
@@ -309,6 +358,17 @@ namespace ufsel::bit::tests {
 
 	static_assert(test29());
 	static_assert(test30());
+	static_assert(test31a());
+	static_assert(test31b());
+	static_assert(test31c());
+	static_assert(test31d());
+	static_assert(test31e());
+	static_assert(test31f());
+	static_assert(test31g());
+	static_assert(test31h());
+	static_assert(test31i());
+	static_assert(test32());
+	static_assert(test33());
 
 
 
