@@ -111,6 +111,8 @@ namespace ufsel::units {
 
 		constexpr int toDegC() const { return raw_value / 10; }
 		constexpr int toTenthDegC() const { return raw_value; }
+
+		constexpr float toKelvins() const { return raw_value / 10.0f + 273.15f; }
 	};
 
 	/*Simple structure for transforming voltage to units of illumination (lux)  */
