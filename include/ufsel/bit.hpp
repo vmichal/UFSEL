@@ -28,6 +28,11 @@ namespace ufsel::bit {
 	struct split_field {
 		T field_mask;
 
+		// There exsists an alternative implementation with functions in the deactivated
+		// branch of this conditional compilation.
+		// TODO find out why it doesn't compile and what to do with it...
+#if 0
+
 		[[nodiscard]]
 		constexpr T register_from_value(std::integral auto value) const {
 			// Assume that all bits of the field are to be set. Traverse all bits of field value
@@ -64,6 +69,51 @@ namespace ufsel::bit {
 
 			return result;
 		}
+
+#else
+
+
+		[[nodiscard]]
+		constexpr T register_from_value(std::integral auto value) const {
+			// Assume that all bits of the field are to be set. Traverse all bits of field value
+			// and clear bits of mask corresponding to cleared bits of value
+
+			T mutable_mask_copy = field_mask;
+			std::make_unsigned_t<decltype(value)> value_bitmask = 1;
+			for (std::make_unsigned_t<T> field_bitmask = 1; field_bitmask; field_bitmask <<=1) {
+				if (field_mask & field_bitmask) {
+					// This bit belongs to the field
+					if ((value & value_bitmask) == 0)
+						//and it has to be cleared
+						mutable_mask_copy &= ~field_bitmask;
+					value_bitmask <<= 1;
+				}
+			}
+			return mutable_mask_copy;
+		}
+
+		[[nodiscard]]
+		constexpr T register_to_value(std::integral auto reg) const {
+			// Assume that the value of register field has all bits zero by default.
+			// Go through set bits of field_mask (identifying bits belonging to this register)
+			// and if i-th bit of field is set, set the i-th bit of intermediate value.
+			// When all bits of the field have been visited, the result contains value of this register.
+			T result = 0;
+
+			std::make_unsigned_t<decltype(reg)> result_bitmask = 1;
+
+			for (std::make_unsigned_t<T> field_bitmask = 1; field_bitmask; field_bitmask <<= 1) {
+				if (field_mask & field_bitmask) {
+					if (reg & field_bitmask)
+						result |= result_bitmask;
+
+					result_bitmask <<= 1;
+				}
+			}
+
+			return result;
+		}
+#endif
 	};
 
 	// Deduction guide for split_field
