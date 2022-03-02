@@ -438,6 +438,7 @@ namespace ufsel::bit {
 	//Call to this function can be followed by | operators to customize the behaviour
 	template<typename T>
 	constexpr auto iterate_mutable(T& value) {
+		static_assert(!std::is_const_v<T>, "Don't pass constant values when you desire mutation!");
 		static_assert(impl::is_sensible_integral_v<T>, "Pls, gimme something sensible.");
 		return iter::impl::Iterable<true, T>{value};
 	}
