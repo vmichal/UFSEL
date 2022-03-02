@@ -398,10 +398,10 @@ namespace ufsel::bit {
 				if constexpr (is_lvl_v<NewStuff>)
 					return Iterable<use_reference, T, NewStuff, Returnable, Direction>{lhs.value_};
 
-				else if constexpr (is_returnable_v<Returnable>)
+				else if constexpr (is_returnable_v<NewStuff>)
 					return Iterable<use_reference, T, Polarity, NewStuff, Direction>{lhs.value_};
 
-				else if constexpr (is_direction_v<Direction>)
+				else if constexpr (is_direction_v<NewStuff>)
 					return Iterable<use_reference, T, Polarity, Returnable, NewStuff>{lhs.value_};
 
 			}
