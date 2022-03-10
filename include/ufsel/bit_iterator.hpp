@@ -250,6 +250,11 @@ namespace ufsel::bit {
 				return *this;
 			}
 
+			[[nodiscard]]
+			constexpr auto operator++(int) { auto copy = *this; this->operator++(); return copy; }
+			[[nodiscard]]
+			constexpr auto operator--(int) { auto copy = *this; this->operator--(); return copy; }
+
 			constexpr value_type operator*() const {
 				return iter_.get().masked_value;
 			}
