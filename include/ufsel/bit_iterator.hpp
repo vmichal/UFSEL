@@ -112,7 +112,7 @@ namespace ufsel::bit {
 
 			using argument_type = std::conditional_t<use_reference, value_type&, value_type>;
 		private:
-			argument_type const value_;
+			argument_type value_;
 			difference_type index_;
 
 			constexpr bit_iterator(argument_type value, difference_type index) : value_{ value }, index_{ index } {}
