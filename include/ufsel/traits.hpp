@@ -70,4 +70,25 @@ namespace ufsel::traits {
 	template<typename T>
 	concept has_tuple_size = requires { std::tuple_size<std::remove_cvref_t<T>>::value; };
 
+	namespace detail {
+		template<typename T, T value, T ... list>
+		struct is_in_variadic_list : std::false_type { };
+
+		template<typename T, T value, T head, T ... rest>
+		struct is_in_variadic_list<T, value, head, rest...>
+				: std::conditional_t<
+						value == head,
+						std::true_type,
+						is_in_variadic_list<T, value, rest...>>
+				{ };
+
+	}
+
+	// Returns true iff `value` is found in the `list`
+	template<typename T, T value, T ... list>
+	constexpr bool is_in_variadic_list() {
+		//TODO add tests
+		return detail::is_in_variadic_list<T, value, list...>::value;
+	}
+
 } // end namespace ufsel::traits
