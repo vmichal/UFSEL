@@ -117,6 +117,8 @@ namespace ufsel::units {
 
 		template<typename T>
 		constexpr static Temperature fromDegC(T degrees) { return {{ static_cast<underlying>(degrees * 10) }}; }
+		template<typename T>
+		constexpr static Temperature fromKelvins(T K) { return {{ static_cast<underlying>(K * 10 - 273.15f * 10) }}; }
 
 		constexpr int toDegC() const { return raw_value / 10; }
 		constexpr int toTenthDegC() const { return raw_value; }
@@ -273,6 +275,7 @@ namespace ufsel::units {
 		constexpr Duration operator""_min(unsigned long long dur) { return Duration::fromMinutes(dur); }
 
 		constexpr Temperature operator""_degC(unsigned long long temp) { return Temperature::fromDegC(temp); }
+		constexpr Temperature operator""_K(unsigned long long temp) { return Temperature::fromKelvins(temp); }
 
 		constexpr Voltage operator""_V(unsigned long long voltage) { return Voltage::fromVolts(voltage); }
 		constexpr Voltage operator""_mV(unsigned long long voltage) { return Voltage::fromMillivolts(voltage); }
