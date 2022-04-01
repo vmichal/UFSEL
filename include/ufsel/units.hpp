@@ -87,6 +87,15 @@ namespace ufsel::units {
 
 	};
 
+	struct Torque : public Quantity<int, Torque> {
+		//Internally stores voltage in millionths of newtonmeter
+
+		template<typename T>
+		constexpr static Torque fromNewtonmeter(T Nm) { return {{ static_cast<underlying>(Nm * 1'000'000) }}; }
+
+		constexpr float toNewtonmeters() const { return raw_value / 1'000'000.0f; }
+	};
+
 	struct Current : public Quantity<int, Current> {
 		//Internally stores current in microamperes
 
@@ -267,6 +276,9 @@ namespace ufsel::units {
 
 		constexpr Voltage operator""_V(unsigned long long voltage) { return Voltage::fromVolts(voltage); }
 		constexpr Voltage operator""_mV(unsigned long long voltage) { return Voltage::fromMillivolts(voltage); }
+
+		constexpr Torque operator""_Nm(long double Nm) { return Torque::fromNewtonmeter(Nm); }
+		constexpr Torque operator""_Nm(unsigned long long Nm) { return Torque::fromNewtonmeter(Nm); }
 
 		constexpr Current operator""_A(unsigned long long current) { return Current::fromAmps(current); }
 		constexpr Current operator""_mA(unsigned long long current) { return Current::fromMilliamps(current); }
