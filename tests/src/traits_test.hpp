@@ -108,4 +108,9 @@ namespace ufsel::traits::tests {
 	// That it deduces the correct tuple size
 	static_assert(integer_sequence_size_v<index_sequence_for_tuple_t<std::tuple<int, char, void*>>> == 3);
 	static_assert(integer_sequence_size_v<index_sequence_for_tuple_t<const std::tuple<int, std::vector<std::tuple<>>>&>> == 2);
+
+	// Test variadic_list_head_type_t
+	static_assert(std::same_as<variadic_list_head_type_t<int, double, double, char, void*>, int>);
+	static_assert(std::same_as<variadic_list_head_type_t<float, double, double, char, void*>, float>);
+
 } //end namespace ufsel::traits::tests

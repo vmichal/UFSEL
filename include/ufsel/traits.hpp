@@ -91,4 +91,15 @@ namespace ufsel::traits {
 		return detail::is_in_variadic_list<T, value, list...>::value;
 	}
 
+	// Returns the type of first element of variadic pack
+	template<typename ... Args>
+	// Fallback when the pack is empty
+	struct variadic_list_head_type {};
+	template<typename Head, typename ... Args>
+	// Extracts the first type from variadic pack
+	struct variadic_list_head_type<Head, Args...> : std::type_identity<Head> {};
+
+	template<typename ... Args>
+	using variadic_list_head_type_t = typename variadic_list_head_type<Args...>::type;
+
 } // end namespace ufsel::traits
