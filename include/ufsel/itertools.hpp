@@ -28,6 +28,49 @@
 
 namespace ufsel::itertools {
 
+	template<typename Range>
+	struct wrapping_iterator {
+
+		Range range_;
+		using iter_t = std::ranges::iterator_t<Range>;
+		iter_t iter_;
+
+		constexpr wrapping_iterator(Range&& r) : wrapping_iterator(std::forward<Range>(r), std::ranges::begin(r)) {}
+		constexpr wrapping_iterator(Range&& r, iter_t iter) : range_{r}, iter_{iter} {}
+
+		constexpr auto operator*() const { return *iter_; }
+
+		constexpr auto& operator++() {
+			if (++iter_ == range_.end())
+				iter_ = range_.begin();
+
+			return *this;
+		}
+
+		constexpr auto& operator--() {
+			if (--iter_ == range_.begin())
+				iter_ = range_.end() - 1;
+
+			return *this;
+		}
+
+		constexpr friend bool operator!=(wrapping_iterator a, iter_t b) {
+			return !(a == b);
+		}
+
+		constexpr friend bool operator==(wrapping_iterator a, iter_t b) {
+			return a.iter_ == b;
+		}
+
+		constexpr friend bool operator==(wrapping_iterator a, wrapping_iterator b) {
+			return a == b.iter_;
+		}
+
+		constexpr friend bool operator!=(wrapping_iterator a, wrapping_iterator b) {
+			return !(a == b);
+		}
+	};
+
 	namespace detail {
 
 		// Defines nested types value_type and difference_type for zip_iterator with the given pack of ranges.
