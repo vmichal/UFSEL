@@ -41,7 +41,7 @@ namespace ufsel::itertools::tests {
 		std::array<int, 4> array{ 3,3,3,3 };
 
 		int result = 0;
-		for (auto [index, val] : ufsel::itertools::enumerate(array))
+		for (auto [index, val] : itertools::enumerate(array))
 			result += index * val;
 
 		return result == 3 * (0 + 1 + 2 + 3);
@@ -64,12 +64,13 @@ namespace ufsel::itertools::tests {
 	constexpr bool enumerate_allows_mutation() {
 		std::array<int, 4> array{ 15687486,867,68461,67484 };
 
-		for (auto [index, val] : ufsel::itertools::enumerate(array))
+		for (auto [index, val] : itertools::enumerate(array))
 			val = index;
+		using ret_type = decltype(*itertools::enumerate(array).begin());
 
-		static_assert(std::same_as<std::tuple<std::size_t, int&>, decltype(*ufsel::itertools::enumerate(array).begin())>);
+		static_assert(std::same_as<std::tuple<std::size_t, int&>, decltype(*itertools::enumerate(array).begin())>);
 
-		auto const iterable = ufsel::itertools::enumerate(array);
+		auto const iterable = itertools::enumerate(array);
 		auto const pair_is_same = [](std::tuple<std::size_t, int&> const pair) { auto const [first, second] = pair; return static_cast<int>(first) == second; };
 		return std::ranges::all_of(iterable, pair_is_same);
 	}
@@ -79,22 +80,22 @@ namespace ufsel::itertools::tests {
 		std::array<int, 4> b{4,4,4,4};
 
 		int result = 0;
-		for (auto [elem_a, elem_b] : ufsel::itertools::zip(a, b))
-			result += elem_a*elem_b;
+		for (auto [elem_a, elem_b] : itertools::zip(a, b))
+			result += elem_a * elem_b;
 
-		return result == 4 * (4*2);
+		return result == 4 * (4 * 2);
 	}
 
 	constexpr bool zip_allows_mutation() {
 		std::array<int, 4> a{2,2,2,2};
 		std::array<int, 4> b{4,4,4,4};
 
-		for (auto [elem_a, elem_b] : ufsel::itertools::zip(a, b)) {
+		for (auto [elem_a, elem_b] : itertools::zip(a, b)) {
 			++elem_a;
 			--elem_b;
 		}
 
-		auto const iterable = ufsel::itertools::zip(b, a);
+		auto const iterable = itertools::zip(b, a);
 		return std::ranges::all_of(iterable,
 				[](auto const& tuple) { auto const [first, second] = tuple;  return first == second  && first == 3; });
 	}
@@ -223,15 +224,15 @@ namespace ufsel::itertools::tests {
 	// For iota_view<int, int>, the range_reference_t is int. All concepts handle this case gracefully.
 	static_assert(!std::is_lvalue_reference_v<std::ranges::range_reference_t<std::ranges::iota_view<int, int>>>);
 	static_assert(std::same_as<int, std::ranges::range_reference_t<std::ranges::iota_view<int, int>>>);
-	static_assert(!impl::ranges_use_reference<std::ranges::iota_view<int, int>>);
+	static_assert(!itertools::impl::ranges_use_reference<std::ranges::iota_view<int, int>>);
 	// As soon as some generator is present, it has "poisoned" the whole set of ranges.
 	static_assert(!impl::can_form_chain_while_preserving_references<std::ranges::iota_view<int, int>>);
-	static_assert(!impl::can_form_chain_while_preserving_references<std::array<int, 10>,std::ranges::iota_view<int, int>>);
+	static_assert(!impl::can_form_chain_while_preserving_references<std::array<int, 10>, std::ranges::iota_view<int, int>>);
 	static_assert(!impl::can_form_chain_while_preserving_references<std::array<int, 10>, std::vector<int>, std::string, std::ranges::iota_view<int, int>>);
 
 	constexpr bool flatten_gives_correct_types() {
-		std::array<int, 2> vec {0,1};
-		std::array<int, 15> arr{0,1,2,3,4,5,6,7,8,9,10,11,12,13,14};
+		std::array<int, 2> vec {4,1};
+		std::array<int, 15> arr{3,1,2,3,4,5,6,7,8,9,10,11,12,13,14};
 		char str [] = "mjuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu";
 
 		auto zip1 = itertools::zip(vec, arr);
@@ -249,11 +250,11 @@ namespace ufsel::itertools::tests {
 		static_assert(std::same_as<int&, decltype(v)>);
 		static_assert(std::same_as<char&, decltype(s)>);
 
-		return true;
+		return index == 0 && v == 4 && a == 3 && s == 'm';
 	}
 
 	constexpr bool flatten_preserves_references() {
-		int int_array[] = {0,1,2,3,4};
+		int int_array[] = { 0, 1, 2, 3, 4 };
 		char char_array[] = "abcde";
 
 		for (auto [index, i, c] : itertools::flatten_ranges(itertools::enumerate(itertools::zip(int_array, char_array)))) {
