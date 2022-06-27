@@ -214,20 +214,20 @@ namespace ufsel::itertools::tests {
 	}
 
 	// Verify that the library is able to distinguish between ranges that support references and the others.
-	static_assert(can_form_chain_while_preserving_references<std::array<int, 10>>);
-	static_assert(can_form_chain_while_preserving_references<std::vector<int>>);
-	static_assert(can_form_chain_while_preserving_references<std::string>);
-	static_assert(can_form_chain_while_preserving_references<int [15]>);
+	static_assert(impl::can_form_chain_while_preserving_references<std::array<int, 10>>);
+	static_assert(impl::can_form_chain_while_preserving_references<std::vector<int>>);
+	static_assert(impl::can_form_chain_while_preserving_references<std::string>);
+	static_assert(impl::can_form_chain_while_preserving_references<int [15]>);
 
 	// Test on some range that does not support references, e.g. a generator like iota_view.
 	// For iota_view<int, int>, the range_reference_t is int. All concepts handle this case gracefully.
 	static_assert(!std::is_lvalue_reference_v<std::ranges::range_reference_t<std::ranges::iota_view<int, int>>>);
 	static_assert(std::same_as<int, std::ranges::range_reference_t<std::ranges::iota_view<int, int>>>);
-	static_assert(!detail::ranges_use_reference<std::ranges::iota_view<int, int>>);
+	static_assert(!impl::ranges_use_reference<std::ranges::iota_view<int, int>>);
 	// As soon as some generator is present, it has "poisoned" the whole set of ranges.
-	static_assert(!can_form_chain_while_preserving_references<std::ranges::iota_view<int, int>>);
-	static_assert(!can_form_chain_while_preserving_references<std::array<int, 10>,std::ranges::iota_view<int, int>>);
-	static_assert(!can_form_chain_while_preserving_references<std::array<int, 10>, std::vector<int>, std::string, std::ranges::iota_view<int, int>>);
+	static_assert(!impl::can_form_chain_while_preserving_references<std::ranges::iota_view<int, int>>);
+	static_assert(!impl::can_form_chain_while_preserving_references<std::array<int, 10>,std::ranges::iota_view<int, int>>);
+	static_assert(!impl::can_form_chain_while_preserving_references<std::array<int, 10>, std::vector<int>, std::string, std::ranges::iota_view<int, int>>);
 
 	constexpr bool flatten_gives_correct_types() {
 		std::array<int, 2> vec {0,1};
