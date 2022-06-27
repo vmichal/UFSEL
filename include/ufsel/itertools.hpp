@@ -28,47 +28,59 @@
 
 namespace ufsel::itertools {
 
+	namespace impl {
+		template<typename Range>
+		struct wraparound_iterator {
+			Range range_;
+			using iter_t = std::ranges::iterator_t<Range>;
+			iter_t iter_;
+
+			constexpr wraparound_iterator(Range r, iter_t iter) : range_{r}, iter_{iter} {}
+
+			constexpr auto operator*() const { return *iter_; }
+
+			constexpr auto& operator++() {
+				if (++iter_ == std::ranges::end(range_))
+					iter_ = std::ranges::begin(range_);
+
+				return *this;
+			}
+
+			constexpr auto& operator--() {
+				if (iter_ == range_.begin())
+					iter_ = range_.end() - 1;
+				else
+					--iter_;
+
+				return *this;
+			}
+
+			constexpr friend bool operator!=(wraparound_iterator a, iter_t b) {
+				return !(a == b);
+			}
+
+			constexpr friend bool operator==(wraparound_iterator a, iter_t b) {
+				return a.iter_ == b;
+			}
+
+			constexpr friend bool operator==(wraparound_iterator a, wraparound_iterator b) {
+				return a == b.iter_;
+			}
+
+			constexpr friend bool operator!=(wraparound_iterator a, wraparound_iterator b) {
+				return !(a == b);
+			}
+		};
+	}
+
 	template<typename Range>
-	struct wrapping_iterator {
+	constexpr auto iterate_with_wraparound(Range && r) {
+		return iterate_with_wraparound(std::forward<Range>(r), std::ranges::begin(r));
+	};
 
-		Range range_;
-		using iter_t = std::ranges::iterator_t<Range>;
-		iter_t iter_;
-
-		constexpr wrapping_iterator(Range&& r) : wrapping_iterator(std::forward<Range>(r), std::ranges::begin(r)) {}
-		constexpr wrapping_iterator(Range&& r, iter_t iter) : range_{r}, iter_{iter} {}
-
-		constexpr auto operator*() const { return *iter_; }
-
-		constexpr auto& operator++() {
-			if (++iter_ == range_.end())
-				iter_ = range_.begin();
-
-			return *this;
-		}
-
-		constexpr auto& operator--() {
-			if (--iter_ == range_.begin())
-				iter_ = range_.end() - 1;
-
-			return *this;
-		}
-
-		constexpr friend bool operator!=(wrapping_iterator a, iter_t b) {
-			return !(a == b);
-		}
-
-		constexpr friend bool operator==(wrapping_iterator a, iter_t b) {
-			return a.iter_ == b;
-		}
-
-		constexpr friend bool operator==(wrapping_iterator a, wrapping_iterator b) {
-			return a == b.iter_;
-		}
-
-		constexpr friend bool operator!=(wrapping_iterator a, wrapping_iterator b) {
-			return !(a == b);
-		}
+	template<typename Range>
+	constexpr auto iterate_with_wraparound(Range && r, std::ranges::iterator_t<Range> iter) {
+		return impl::wraparound_iterator<Range>(std::forward<Range>(r), iter);
 	};
 
 	namespace detail {

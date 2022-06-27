@@ -26,10 +26,11 @@ namespace ufsel::itertools::tests {
 		std::array<int, 6> source {4, 5, 0, 1, 2, 3};
 		std::array<int, 6> dest{{0}};
 
-		wrapping_iterator iter{source, source.begin() + 2};
-		auto dest_iter = dest.begin();
-		for (auto const end = source.begin() + 1; iter != end; ++iter)
-			*dest_iter = *iter;
+		auto iter = iterate_with_wraparound(source, source.begin() + 2);
+		for (int & d : dest) {
+			d = *iter;
+			++iter;
+		}
 
 		return std::ranges::equal(std::views::iota(0, 6), dest);
 	}
