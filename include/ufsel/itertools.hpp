@@ -370,6 +370,9 @@ template<std::ranges::range Range>
 
 } //end namespace ufsel::itertools
 
+template<typename Range>
+constexpr bool std::ranges::enable_borrowed_range<ufsel::itertools::impl::wraparound_iterator<Range>> = std::ranges::borrowed_range<Range>;
+
 // Make ufsel::itertools::zipped_iterable a borrowed range iff all underlying ranges are borrowed.
 template<typename ... Ranges>
 constexpr bool std::ranges::enable_borrowed_range<ufsel::itertools::impl::zipped_iterable<Ranges...>> = (std::ranges::borrowed_range<Ranges> && ...);
@@ -379,5 +382,5 @@ template<bool preserve_references, typename ... Ranges>
 constexpr bool std::ranges::enable_borrowed_range<ufsel::itertools::impl::chained_iterable<preserve_references, Ranges...>> = (std::ranges::borrowed_range<Ranges> && ...);
 
 template<typename Range>
-constexpr bool std::ranges::enable_borrowed_range<ufsel::itertools::impl::wraparound_iterator<Range>> = std::ranges::borrowed_range<Range>;
+constexpr bool std::ranges::enable_borrowed_range<ufsel::itertools::impl::flattening_iterator<Range>> = std::ranges::borrowed_range<Range>;
 
