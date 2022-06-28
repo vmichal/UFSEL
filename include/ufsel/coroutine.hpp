@@ -136,6 +136,11 @@ namespace ufsel::coroutine {
 			}
 		};
 
+		template<typename Promise>
+		concept promise_returns_void = requires (Promise p) {
+			p.return_void();
+		};
+
 		template<typename InnerReturnObject, typename OuterPromise>
 		struct nested_coroutine_awaitable : public AbstractAwaitable {
 			InnerReturnObject & nested_;
@@ -155,11 +160,18 @@ namespace ufsel::coroutine {
 				// The nested coroutine just suspended - it certainly is not ready to be resumed.
 				return false;
 			}
-			InnerReturnObject& await_resume() {
+			auto& await_resume() {
 				outer_promise_->clear_awaitable(this);
 				outer_promise_ = nullptr;
-				return nested_;
+				// Returns either the whole return object (pretty much useless, but it gives a reasonable
+				// error message, should anyone try to capture it), or just the result of calling get_result
+				// for return objects with such method (like async_calculation).
+				if constexpr (promise_returns_void<typename InnerReturnObject::promise_type>)
+					return nested_;
+				else
+					return nested_.get_result();
 			}
+
 			template<typename Promise>
 			void await_suspend(std::coroutine_handle<Promise> outer) {
 				outer_promise_ = &outer.promise();
@@ -198,8 +210,10 @@ namespace ufsel::coroutine {
 			template<typename NestedReturnObject>
 			requires requires { typename NestedReturnObject::promise_type; }
 			constexpr auto await_transform(NestedReturnObject && nested) {
-				// Only allow lvalue references for now. The language guarantees that there will be a temporary
-				// materialized in case rvalue would be given to operator co_await.
+				// Signature constexpr auto await_transform(NestedReturnObject & nested) for lvalue references only
+				// did not compile properly (it was not a valid candidate for call to await_transform and the all-pass
+				// alternative was probably chosen. Investigate the temporary materialization process, when does it occur
+				// when calling co_await
 				return nested_coroutine_awaitable<NestedReturnObject, Derived>{nested};
 			}
 		};
