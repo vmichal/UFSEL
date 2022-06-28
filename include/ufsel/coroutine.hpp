@@ -131,9 +131,9 @@ namespace ufsel::coroutine {
 			auto initial_suspend() noexcept {
 				constexpr static bool is_lazy = sp == start_policy::lazy;
 				if constexpr (is_lazy)
-				return std::suspend_always{};
+					return std::suspend_always{};
 				else
-				return std::suspend_never{};
+					return std::suspend_never{};
 			}
 		};
 
@@ -153,8 +153,8 @@ namespace ufsel::coroutine {
 			// Await transform for invocable predicates
 			template<typename Pred>
 			requires std::invocable<Pred> && std::convertible_to<std::invoke_result_t<Pred>, bool>
-					constexpr PredicateAwaitable<Pred, Derived> await_transform(Pred && pred) {
-				return {std::forward<Pred>(pred)};
+					constexpr auto await_transform(Pred && pred) {
+				return PredicateAwaitable<Pred, Derived>{std::forward<Pred>(pred)};
 			}
 
 			// Await transform for timed suspend (takes Duration and makes the coroutine suspend for the given time
@@ -168,17 +168,17 @@ namespace ufsel::coroutine {
 		class awaitable_aware_promise_base {
 			AbstractAwaitable const * awaitable_ = nullptr;
 		public:
-			constexpr void set_awaitable(AbstractAwaitable const* ptr) {
+			void set_awaitable(AbstractAwaitable const* ptr) {
 				assert(!awaitable_);
 				awaitable_ = ptr;
 			}
 
-			constexpr void clear_awaitable(AbstractAwaitable const* ptr) {
+			void clear_awaitable(AbstractAwaitable const* ptr) {
 				assert (awaitable_ && awaitable_ == ptr);
 				awaitable_ = nullptr;
 			}
 
-			constexpr AbstractAwaitable const * get_awaitable() const { return awaitable_; }
+			AbstractAwaitable const * get_awaitable() const { return awaitable_; }
 		};
 
 		template<typename ReturnObject>
