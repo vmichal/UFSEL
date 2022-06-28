@@ -118,8 +118,6 @@ namespace ufsel::coroutine {
 		};
 	} // end namespace ufsel::coroutine::impl
 
-
-
 	enum class start_policy {
 		lazy, greedy
 	};
@@ -212,15 +210,24 @@ namespace ufsel::coroutine {
 		RAII_handle<promise_type> h_;
 		explicit constexpr task(std::coroutine_handle<promise_type> h) : h_{h} {}
 
+		// Returns true when the coroutine is complete
 		constexpr bool done() const { return h_.done();}
-		constexpr void resume() { this->operator()(); }
-
-		constexpr void operator()() {
+		// Returns true when the awaitable, this coroutine has been co_awaiting for, permits resumption
+		constexpr bool can_resume() {
 			impl::AbstractAwaitable const * awaitable = h_.promise().get_awaitable();
 
-			if (!awaitable || awaitable->can_resume()) {
-				h_();
-			}
+			return !awaitable || awaitable->can_resume();
+		}
+
+		// If can_resume, resumes the coroutine
+		constexpr void resume() {
+			if (can_resume())
+				h_.resume();
+		}
+
+		// If can_resume, resumes the coroutine
+		constexpr void operator()() {
+			resume();
 		}
 	};
 
@@ -253,6 +260,26 @@ namespace ufsel::coroutine {
 		RAII_handle<promise_type> h_;
 		constexpr explicit generator(std::coroutine_handle<promise_type> h) : h_{h} {}
 
+		// Returns true when the coroutine is complete
+		constexpr bool done() const { return h_.done();}
+		// Returns true when the awaitable, this coroutine has been co_awaiting for, permits resumption
+		constexpr bool can_resume() {
+			impl::AbstractAwaitable const * awaitable = h_.promise().get_awaitable();
+
+			return !awaitable || awaitable->can_resume();
+		}
+
+		// If can_resume, resumes the coroutine
+		constexpr void resume() {
+			if (can_resume())
+				h_.resume();
+		}
+
+		// If can_resume, resumes the coroutine
+		constexpr void operator()() {
+			resume();
+		}
+
 		// If the promise is empty, resume the generator to calculate new value.
 		// Returns false when the generator is exhausted
 		constexpr bool has_next() {
@@ -263,17 +290,6 @@ namespace ufsel::coroutine {
 		// Obtain the currently stored value yielded by the generator
 		// Can be called only iff has_next returns true!
 		constexpr T get_next() const { return h_.promise().storage_.value(); }
-
-		// Returns true when the generator is exhausted
-		constexpr bool done() const { return h_.done(); }
-		// Resumes the generator
-		constexpr void resume() const {
-			impl::AbstractAwaitable const * awaitable = h_.promise().get_awaitable();
-
-			if (!awaitable || awaitable->can_resume()) {
-				h_.resume();
-			}
-		}
 	};
 
 	// Represents a generator that only calculates values when asked to. Must be resumed first, after which
