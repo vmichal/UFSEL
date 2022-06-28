@@ -21,6 +21,7 @@
 #include <coroutine>
 #include <functional>
 #include <utility>
+#include <optional>
 #include "units.hpp"
 #include "time.hpp"
 #include "assert.hpp"
