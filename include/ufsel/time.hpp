@@ -98,3 +98,6 @@ namespace ufsel::time {
 	}
 }
 
+#ifdef UFSEL_USING_TIME
+using namespace ufsel::time;
+#endif
