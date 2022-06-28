@@ -47,7 +47,7 @@ namespace ufsel::coroutine {
 		constexpr RAII_handle & operator=(RAII_handle const&) = delete;
 
 		constexpr RAII_handle(RAII_handle && rhs) noexcept
-				: handle_type{std::exchange(rhs, nullptr)} { }
+				: handle_type{std::exchange(rhs, handle_type{})} { }
 
 		constexpr RAII_handle & operator=(RAII_handle && rhs) noexcept {
 			if (this == &rhs)
@@ -58,7 +58,7 @@ namespace ufsel::coroutine {
 				this->destroy();
 			// steal the coro from rhs and clear theirs handle
 			this->handle_type::operator=(rhs);
-			rhs = nullptr;
+			rhs = handle_type{};
 		}
 	};
 
@@ -66,7 +66,7 @@ namespace ufsel::coroutine {
 	struct this_coroutine {
 		// When awaited using the expression co_await this_coroutine<...>::get_handle; returns
 		// the handle to the currently executing coroutine
-		struct get_handle {
+		struct get_handle_t {
 			using handle_type = std::coroutine_handle<typename ReturnObject::promise_type>;
 			handle_type h_;
 
@@ -76,13 +76,13 @@ namespace ufsel::coroutine {
 				return false;
 			}
 			constexpr handle_type await_resume() const { return h_; }
-		} constexpr static get_handle{};
+		} inline static get_handle{};
 
 		// When awaited using the expression co_await this_coroutine<...>::get_promise; returns
 		// the promise for the currently executing coroutine
-		struct get_promise : public get_handle {
+		struct get_promise_t : public get_handle_t {
 			constexpr auto& await_resume() const { return this->h_.promise(); }
-		} constexpr static get_promise{};
+		} inline static get_promise{};
 	};
 
 	namespace impl {
@@ -212,6 +212,7 @@ namespace ufsel::coroutine {
 		explicit constexpr task(std::coroutine_handle<promise_type> h) : h_{h} {}
 
 		constexpr bool done() const { return h_.done();}
+		constexpr void resume() { this->operator()(); }
 
 		constexpr void operator()() {
 			impl::AbstractAwaitable const * awaitable = h_.promise().get_awaitable();
