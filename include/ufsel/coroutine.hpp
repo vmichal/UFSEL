@@ -81,7 +81,7 @@ namespace ufsel::coroutine {
 		// When awaited using the expression co_await this_coroutine<...>::get_promise; returns
 		// the promise for the currently executing coroutine
 		struct get_promise : public get_handle {
-			constexpr auto& await_resume() const { return h_.promise(); }
+			constexpr auto& await_resume() const { return this->h_.promise(); }
 		} constexpr static get_promise{};
 	};
 
