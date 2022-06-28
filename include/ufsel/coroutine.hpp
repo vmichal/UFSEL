@@ -385,6 +385,53 @@ namespace ufsel::coroutine {
 			std::invoke(f, last_result);
 		}
 	}
+
+	// Return type of coroutines that should behave like normal functions (they primarily compute some value)
+	// but this computation may take some time / several resumptions
+	template<typename T>
+	struct async_calculation {
+
+		struct promise_type
+				: public impl::promise_common_base<async_calculation>
+				  , public impl::initial_suspend_for_start_policy<start_policy::greedy>
+				  , public impl::common_await_transform_definitions<promise_type>
+				  , public impl::awaitable_aware_promise_base  {
+			std::optional<T> result_;
+
+			template<typename U> requires std::constructible_from<T, U>
+			std::suspend_always return_value(U && val) {
+				result_.emplace(std::forward<U>(val));
+				return {};
+			}
+		};
+
+		RAII_handle<promise_type> h_;
+		constexpr explicit async_calculation(std::coroutine_handle<promise_type> h) : h_{h} {}
+
+		// Returns true when the coroutine is complete
+		constexpr bool done() const { return h_.done();}
+		// Returns true when the awaitable, this coroutine has been co_awaiting for, permits resumption
+		constexpr bool can_resume() {
+			impl::AbstractAwaitable const * awaitable = h_.promise().get_awaitable();
+
+			return !awaitable || awaitable->can_resume();
+		}
+
+		// If can_resume, resumes the coroutine
+		constexpr void resume() {
+			if (can_resume())
+				h_.resume();
+		}
+
+		// If can_resume, resumes the coroutine
+		constexpr void operator()() {
+			resume();
+		}
+
+		// Obtain the calculated result.
+		// Can be called only iff done() returns true!
+		constexpr T& get_result() & { return h_.promise().result_.value(); }
+	};
 } // end namespace ufsel::coroutine
 
 
