@@ -136,6 +136,37 @@ namespace ufsel::coroutine {
 			}
 		};
 
+		template<typename InnerReturnObject, typename OuterPromise>
+		struct nested_coroutine_awaitable : public AbstractAwaitable {
+			InnerReturnObject & nested_;
+			OuterPromise * outer_promise_;
+			constexpr explicit nested_coroutine_awaitable(InnerReturnObject & o) : nested_{o} {}
+
+			bool can_resume() const override {
+				if (nested_.done())
+					return true;
+				nested_();
+				return nested_.done();
+			}
+
+			// Interface when another coroutine stars awaiting on this coroutine
+
+			bool await_ready() const {
+				// The nested coroutine just suspended - it certainly is not ready to be resumed.
+				return false;
+			}
+			InnerReturnObject& await_resume() {
+				outer_promise_->clear_awaitable(this);
+				outer_promise_ = nullptr;
+				return nested_;
+			}
+			template<typename Promise>
+			void await_suspend(std::coroutine_handle<Promise> outer) {
+				outer_promise_ = &outer.promise();
+				outer_promise_->set_awaitable(this);
+			}
+		};
+
 		// Defines several versions of await_transform for all promise_types to inherit.
 		// Defines overload for ufsel::units::Duration (timed coroutine suspension),
 		// overload for invocable predicates (suspension until given predicate returns true)
@@ -152,7 +183,7 @@ namespace ufsel::coroutine {
 			// Await transform for invocable predicates
 			template<typename Pred>
 			requires std::invocable<Pred> && std::convertible_to<std::invoke_result_t<Pred>, bool>
-					constexpr auto await_transform(Pred && pred) {
+			constexpr auto await_transform(Pred && pred) {
 				return PredicateAwaitable<Pred, Derived>{std::forward<Pred>(pred)};
 			}
 
@@ -161,6 +192,15 @@ namespace ufsel::coroutine {
 				return await_transform(
 						[dur, start = ufsel::time::Timestamp::Now()]() { return start.TimeElapsed(dur); }
 				);
+			}
+
+			// Await transform for nested coroutines
+			template<typename NestedReturnObject>
+			requires requires { typename NestedReturnObject::promise_type; }
+			constexpr auto await_transform(NestedReturnObject && nested) {
+				// Only allow lvalue references for now. The language guarantees that there will be a temporary
+				// materialized in case rvalue would be given to operator co_await.
+				return nested_coroutine_awaitable<NestedReturnObject, Derived>{nested};
 			}
 		};
 
@@ -191,7 +231,7 @@ namespace ufsel::coroutine {
 				};
 			}
 
-			void return_void() { }
+
 		};
 	} // end namespace ufsel::coroutine::impl
 
@@ -205,6 +245,7 @@ namespace ufsel::coroutine {
 				  , public impl::common_await_transform_definitions<promise_type>
 				  , public impl::promise_common_base<task>
 				  , public impl::initial_suspend_for_start_policy<sp> {
+			void return_void() { }
 		};
 
 		RAII_handle<promise_type> h_;
@@ -247,6 +288,8 @@ namespace ufsel::coroutine {
 				  , public impl::initial_suspend_for_start_policy<sp>
 				  , public impl::common_await_transform_definitions<promise_type>
 				  , public impl::awaitable_aware_promise_base  {
+			void return_void() { }
+
 			std::optional<T> storage_;
 
 			template<typename U> requires std::constructible_from<T, U>
