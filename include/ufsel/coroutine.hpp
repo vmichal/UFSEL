@@ -119,7 +119,7 @@ namespace ufsel::coroutine {
 	} // end namespace ufsel::coroutine::impl
 
 	enum class start_policy {
-		lazy, greedy
+		lazy, eager
 	};
 
 	namespace impl {
@@ -290,7 +290,7 @@ namespace ufsel::coroutine {
 	using lazy_task = task<start_policy::lazy>;
 
 	// Represents a task that immediatelly starts executing without need for resume.
-	using greedy_task = task<start_policy::greedy>;
+	using eager_task = task<start_policy::eager>;
 
 	//TODO nodiscard everything
 
@@ -356,13 +356,13 @@ namespace ufsel::coroutine {
 	// Represents a generator that always has a value ready. After coroutine construction, it immediately calculates the first value
 	// and always has a value ready. First, value is obtained and only after that is the generator resumed.
 	template<typename T>
-	using greedy_generator = generator<T, start_policy::greedy>;
+	using eager_generator = generator<T, start_policy::eager>;
 
 	template<typename Func>
 	requires std::invocable<Func>
-	greedy_task invoke_regularly(Func f, Duration period, start_policy sp) {
+	eager_task invoke_regularly(Func f, Duration period, start_policy sp) {
 
-		if (sp == start_policy::greedy)
+		if (sp == start_policy::eager)
 			std::invoke(f);
 
 		while (true) {
@@ -373,7 +373,7 @@ namespace ufsel::coroutine {
 
 	template<typename Func, typename Pred>
 	requires std::invocable<Func> && std::invocable<Pred> && std::convertible_to<std::invoke_result_t<Pred>, bool>
-	greedy_task invoke_if(Func f, Pred p) {
+	eager_task invoke_if(Func f, Pred p) {
 		while (true) {
 			co_await p;
 			std::invoke(f);
@@ -382,10 +382,10 @@ namespace ufsel::coroutine {
 
 	template<typename Func, typename Query>
 	requires std::invocable<Query> && std::invocable<Func, std::invoke_result_t<Query>>
-	greedy_task invoke_on_change(Func f, Query q, start_policy sp) {
+	eager_task invoke_on_change(Func f, Query q, start_policy sp) {
 
 		auto last_result = std::invoke(q);
-		if (sp == start_policy::greedy)
+		if (sp == start_policy::eager)
 			std::invoke(f, last_result);
 
 		while (true) {
@@ -407,7 +407,7 @@ namespace ufsel::coroutine {
 
 		struct promise_type
 				: public impl::promise_common_base<async_calculation>
-				  , public impl::initial_suspend_for_start_policy<start_policy::greedy>
+				  , public impl::initial_suspend_for_start_policy<start_policy::eager>
 				  , public impl::common_await_transform_definitions<promise_type>
 				  , public impl::awaitable_aware_promise_base  {
 			std::optional<T> result_;
