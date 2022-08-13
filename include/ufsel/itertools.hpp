@@ -112,17 +112,20 @@ namespace ufsel::itertools {
 				return functional::transform_tuple(iterators_, functional::dereference);
 			}
 
-			template<typename ...OtherIter>
+			// Returns true iff all underlying iterators are unequal
+			template<typename OtherTraits, typename ...OtherIter>
 			requires requires { sizeof...(Iter) == sizeof...(OtherIter); }
-			constexpr friend bool operator!=(zip_iterator const& self, zip_iterator<OtherIter...> const & rhs) {
+			constexpr friend bool operator!=(zip_iterator const& self, zip_iterator<OtherTraits, OtherIter...> const & rhs) {
 				auto const comparisons = functional::transform_tuples(self.iterators_, rhs.iterators_, std::not_equal_to{});
 				return functional::reduce_over_tuple(comparisons, std::logical_and{}, true);
 			}
 
-			template<typename ...OtherIter>
-			requires requires {sizeof...(Iter) == sizeof...(OtherIter);}
-			constexpr friend bool operator==(zip_iterator const& self, zip_iterator<OtherIter...> const& rhs) {
-				return !(self != rhs);
+			// Returns true iff all underlying iterators are equal
+			template<typename OtherTraits, typename ...OtherIter>
+			requires requires { sizeof...(Iter) == sizeof...(OtherIter); }
+			constexpr friend bool operator==(zip_iterator const& self, zip_iterator<OtherTraits, OtherIter...> const & rhs) {
+				auto const comparisons = functional::transform_tuples(self.iterators_, rhs.iterators_, std::equal_to{});
+				return functional::reduce_over_tuple(comparisons, std::logical_and{}, true);
 			}
 
 			constexpr zip_iterator& operator++() {
