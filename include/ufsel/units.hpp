@@ -252,7 +252,7 @@ namespace ufsel::units {
 	namespace literals {
 
 		constexpr Pressure operator""_Pa(unsigned long long pa) { return Pressure::fromPascals(pa); }
-		constexpr Pressure operator""_KPa(unsigned long long kpa) { return Pressure::fromKilopascals(kpa); }
+		constexpr Pressure operator""_kPa(unsigned long long kpa) { return Pressure::fromKilopascals(kpa); }
 
 		constexpr Resistance operator""_Ohm(unsigned long long resistance) { return Resistance::fromOhms(resistance); }
 		constexpr Resistance operator""_kOhm(unsigned long long resistance) { return Resistance::fromKiloohms(resistance); }
