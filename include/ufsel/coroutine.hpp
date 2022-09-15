@@ -31,15 +31,16 @@ namespace ufsel::coroutine {
 	// RAII wrapper around a std::coroutine_handle forwarding all function calls to the underlying handle
 	// and guaranteeing deterministic destruction at the end of lifetime
 	template<typename Promise>
-	struct RAII_handle : std::coroutine_handle<Promise> {
-		using handle_type = std::coroutine_handle<Promise>;
+	struct RAII_handle {
+		std::coroutine_handle<Promise> handle_;
 
-		constexpr RAII_handle() : handle_type{} {}
-		constexpr RAII_handle(handle_type h) : handle_type{h} {}
+		constexpr RAII_handle() = default;
+		constexpr explicit RAII_handle(std::coroutine_handle<Promise> h) : handle_{h} {}
+
 		constexpr ~RAII_handle() {
 			// Only call destroy if *this represents a valid coroutine
-			if (*this)
-				this->destroy();
+			if (handle_)
+				handle_.destroy();
 		}
 
 		// Mimic the interface of std::unique_ptr : prohibit copy construction
@@ -48,19 +49,21 @@ namespace ufsel::coroutine {
 		constexpr RAII_handle & operator=(RAII_handle const&) = delete;
 
 		constexpr RAII_handle(RAII_handle && rhs) noexcept
-				: handle_type{std::exchange(rhs, handle_type{})} { }
+				: handle_{std::exchange(rhs.handle_, nullptr)} { }
 
 		constexpr RAII_handle & operator=(RAII_handle && rhs) noexcept {
 			if (this == &rhs)
 				return *this;
 
 			// Destroy the currently represented coroutine
-			if (*this)
-				this->destroy();
+			if (handle_)
+				handle_.destroy();
 			// steal the coro from rhs and clear theirs handle
-			this->handle_type::operator=(rhs);
-			rhs = handle_type{};
+			handle_ = std::exchange(rhs.handle_, nullptr);
+			return *this;
 		}
+
+		std::coroutine_handle<Promise> get() const { return handle_; }
 	};
 
 	template<typename ReturnObject>
@@ -266,10 +269,11 @@ namespace ufsel::coroutine {
 		explicit constexpr task(std::coroutine_handle<promise_type> h) : h_{h} {}
 
 		// Returns true when the coroutine is complete
-		constexpr bool done() const { return h_.done();}
+		constexpr bool done() const { return h_.get().done();}
 		// Returns true when the awaitable, this coroutine has been co_awaiting for, permits resumption
 		constexpr bool can_resume() {
-			impl::AbstractAwaitable const * awaitable = h_.promise().get_awaitable();
+			UFSEL_ASSERT_INTERNAL(bool(h_.get()));
+			impl::AbstractAwaitable const * awaitable = h_.get().promise().get_awaitable();
 
 			return !awaitable || awaitable->can_resume();
 		}
@@ -277,7 +281,7 @@ namespace ufsel::coroutine {
 		// If can_resume, resumes the coroutine
 		constexpr void resume() {
 			if (can_resume())
-				h_.resume();
+				h_.get().resume();
 		}
 
 		// If can_resume, resumes the coroutine
