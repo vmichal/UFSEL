@@ -21,6 +21,7 @@
 #include <tuple>
 
 #include "traits.hpp"
+#include "time.hpp"
 
 namespace ufsel::functional {
 
@@ -188,6 +189,19 @@ namespace ufsel::functional {
 	template<typename T>
 	constexpr auto flatten(T && arg) {
 		return detail::do_flatten(std::forward<T>(arg), std::make_index_sequence<detail::generalized_tuple_size_v<T>>{});
+	}
+
+	// Waits until specified predicate returns true (in which case true is returned)
+	// or the specified time runs out (in which case false is returned).
+	template<typename Pred> requires std::predicate<Pred>
+	inline bool WaitUntilOrTimeout(Pred && pred, Duration const timeout) {
+		Timestamp const start = Timestamp::Now();
+		for (;;) {
+			if (std::invoke(pred))
+				return true;
+			if (start.TimeElapsed(timeout))
+				return false;
+		}
 	}
 
 } //end namespace ufsel::functional
