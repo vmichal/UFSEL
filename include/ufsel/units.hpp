@@ -213,16 +213,18 @@ namespace ufsel::units {
 
 	};
 
-	struct Resistance : Quantity<signed, Resistance> {
-		//internally stores power in ohms (as signed, since we need to calculate deltas in AMS)
+	struct Resistance : Quantity<unsigned, Resistance> {
+		//internally stores resistance in ohms
 
-		static constexpr Resistance fromOhms(signed power) { return { {power} }; }
-		static constexpr Resistance fromKiloohms(signed power) { return { {power * 1'000} }; }
-		static constexpr Resistance fromMegaohms(signed power) { return { {power * 1'000'000} }; }
+		static constexpr Resistance fromMilliohms(unsigned resistance) { return { {resistance} }; }
+		static constexpr Resistance fromOhms	 (unsigned resistance) { return { {resistance * 1'000} }; }
+		static constexpr Resistance fromKiloohms (unsigned resistance) { return { {resistance * 1'000'000} }; }
+		static constexpr Resistance fromMegaohms (unsigned resistance) { return { {resistance * 1'000'000'000} }; }
 
-		constexpr signed toOhms() const { return raw_value; }
-		constexpr signed toKiloohms() const { return raw_value / 1'000; }
-		constexpr signed toMegaohms() const { return raw_value / 1'000'000; }
+		constexpr unsigned toMilliohms() const { return raw_value; }
+		constexpr unsigned toOhms() 	 const { return raw_value / 1'000; }
+		constexpr unsigned toKiloohms()  const { return raw_value / 1'000'000; }
+		constexpr    float toMegaohms()  const { return raw_value / 1'000'000'000.f; }
 
 	};
 
@@ -254,6 +256,7 @@ namespace ufsel::units {
 		constexpr Pressure operator""_Pa(unsigned long long pa) { return Pressure::fromPascals(pa); }
 		constexpr Pressure operator""_kPa(unsigned long long kpa) { return Pressure::fromKilopascals(kpa); }
 
+		constexpr Resistance operator""_mOhm(unsigned long long resistance) { return Resistance::fromMilliohms(resistance); }
 		constexpr Resistance operator""_Ohm(unsigned long long resistance) { return Resistance::fromOhms(resistance); }
 		constexpr Resistance operator""_kOhm(unsigned long long resistance) { return Resistance::fromKiloohms(resistance); }
 		constexpr Resistance operator""_MOhm(unsigned long long resistance) { return Resistance::fromMegaohms(resistance); }
