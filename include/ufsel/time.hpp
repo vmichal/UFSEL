@@ -19,9 +19,22 @@
 /*
  * Library configuration
  *
- * You must provide a file via the UFSEL_CONFIGURATION_FILE macro.
- * This file must contain the definition of function Timestamp::Now() yielding the current time in ms
+ * If you don't provide any file via the UFSEL_CONFIGURATION_FILE macro, library falls back to default configuration.
  */
+#if !defined(UFSEL_CONFIGURATION_FILE)
+#pragma message "You did not supply configuration file to UFSEL. Using default configuration."
+
+namespace ufsel::time {
+	//Initial value of the SystemTicks variable which stores value for Timestamp:now()
+	constexpr std::uint32_t systemStartTick = 0xcafe'babe;
+}
+
+#else
+//This line includes your configuration file.
+//It must contain namespace ::ufsel::assertion wrapping all functions, types and constants required by this library (listed above)
+#include UFSEL_CONFIGURATION_FILE
+#endif
+
 
 #include "units.hpp"
 #include <compare>
@@ -90,7 +103,7 @@ namespace ufsel::time {
 		Timestamp startTime;
 	};
 
-	inline Timestamp const systemStartupTime = Timestamp::Now();
+	constexpr Timestamp systemStartupTime{systemStartTick};
 
 	inline void BlockingDelay(Duration const time) {
 		Timestamp const start = Timestamp::Now();
