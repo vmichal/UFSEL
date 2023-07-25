@@ -125,6 +125,15 @@ namespace ufsel::coroutine {
 		lazy, eager
 	};
 
+	template<typename T>
+	concept is_coroutine = requires (T coro) {
+		typename T::promise;
+		coro.resume();
+		coro();
+		{ coro.can_resume() } -> std::same_as<bool>;
+		{ coro.done() } -> std::same_as<bool>;
+	};
+
 	namespace impl {
 
 		// Helper type defining the initial_suspend method for derived types to inherit based on start_policy specified
@@ -163,7 +172,7 @@ namespace ufsel::coroutine {
 				// The nested coroutine just suspended - it certainly is not ready to be resumed.
 				return false;
 			}
-			auto& await_resume() {
+			auto&& await_resume() {
 				outer_promise_->clear_awaitable(this);
 				outer_promise_ = nullptr;
 				// Returns either the whole return object (pretty much useless, but it gives a reasonable
@@ -364,7 +373,7 @@ namespace ufsel::coroutine {
 
 	template<typename Func>
 	requires std::invocable<Func>
-	eager_task invoke_regularly(Func f, Duration period, start_policy sp) {
+	eager_task invoke_regularly(Func f, Duration period, start_policy sp = start_policy::eager) {
 
 		if (sp == start_policy::eager)
 			std::invoke(f);
@@ -373,6 +382,21 @@ namespace ufsel::coroutine {
 			co_await period;
 			std::invoke(f);
 		}
+	}
+
+	template<typename Func>
+	requires std::invocable<Func>
+	eager_task invoke_forever(Func f, start_policy sp = start_policy::eager) {
+
+		if (sp == start_policy::lazy)
+			co_await std::suspend_always{};
+
+		while (true) {
+			// Func is a simple invocable
+			std::invoke(f);
+			co_await std::suspend_always{};
+		}
+
 	}
 
 	template<typename Func, typename Pred>
@@ -406,12 +430,12 @@ namespace ufsel::coroutine {
 
 	// Return type of coroutines that should behave like normal functions (they primarily compute some value)
 	// but this computation may take some time / several resumptions
-	template<typename T>
+	template<typename T, start_policy sp = start_policy::eager>
 	struct async_calculation {
 
 		struct promise_type
 				: public impl::promise_common_base<async_calculation>
-				  , public impl::initial_suspend_for_start_policy<start_policy::eager>
+				  , public impl::initial_suspend_for_start_policy<sp>
 				  , public impl::common_await_transform_definitions<promise_type>
 				  , public impl::awaitable_aware_promise_base  {
 			std::optional<T> result_;
@@ -427,10 +451,10 @@ namespace ufsel::coroutine {
 		constexpr explicit async_calculation(std::coroutine_handle<promise_type> h) : h_{h} {}
 
 		// Returns true when the coroutine is complete
-		constexpr bool done() const { return h_.done();}
+		constexpr bool done() const { return h_.get().done();}
 		// Returns true when the awaitable, this coroutine has been co_awaiting for, permits resumption
 		constexpr bool can_resume() {
-			impl::AbstractAwaitable const * awaitable = h_.promise().get_awaitable();
+			impl::AbstractAwaitable const * awaitable = h_.get().promise().get_awaitable();
 
 			return !awaitable || awaitable->can_resume();
 		}
@@ -438,7 +462,7 @@ namespace ufsel::coroutine {
 		// If can_resume, resumes the coroutine
 		constexpr void resume() {
 			if (can_resume())
-				h_.resume();
+				h_.get().resume();
 		}
 
 		// If can_resume, resumes the coroutine
@@ -448,7 +472,9 @@ namespace ufsel::coroutine {
 
 		// Obtain the calculated result.
 		// Can be called only iff done() returns true!
-		constexpr T& get_result() & { return h_.promise().result_.value(); }
+		constexpr T& get_result() {
+			return h_.get().promise().result_.value();
+		}
 	};
 } // end namespace ufsel::coroutine
 
