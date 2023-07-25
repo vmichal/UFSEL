@@ -214,7 +214,7 @@ namespace ufsel::units {
 	};
 
 	struct Resistance : Quantity<unsigned, Resistance> {
-		//internally stores resistance in ohms
+		//internally stores resistance in milliohms
 
 		static constexpr Resistance fromMilliohms(unsigned resistance) { return { {resistance} }; }
 		static constexpr Resistance fromOhms	 (unsigned resistance) { return { {resistance * 1'000} }; }
