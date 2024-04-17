@@ -20,8 +20,14 @@ include(${CMAKE_CURRENT_LIST_DIR}/AddIncludePaths.cmake)
 string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_QUERY_REPOSITORY_STATE")
 
 #Define symbol UFSEL_GIT_COMMIT_HASH to the sha1 of current HEAD, from which only eight leading characters are cut.
-string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_GIT_COMMIT_HASH=\"`git rev-parse HEAD | cut -c1-8`\" ")
+execute_process(COMMAND git rev-parse HEAD OUTPUT_VARIABLE UFSEL_REV_PARSE_RESULT)
+set(UFSEL_GIT_COMMIT_HASH_LENGTH 8)
+string(LENGTH "${UFSEL_REV_PARSE_RESULT}" UFSEL_REV_PARSE_RESULT_LENGTH)
+math(EXPR UFSEL_REV_PARSE_RESULT_BEGIN "${UFSEL_REV_PARSE_RESULT_LENGTH}-${UFSEL_GIT_COMMIT_HASH_LENGTH}-1")
+string(SUBSTRING "${UFSEL_REV_PARSE_RESULT}" ${UFSEL_REV_PARSE_RESULT_BEGIN} ${UFSEL_GIT_COMMIT_HASH_LENGTH} UFSEL_REV_PARSE_RESULT)
+string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_GIT_COMMIT_HASH=${UFSEL_REV_PARSE_RESULT} ")
 
 #Define symbol UFSEL_GIT_REPO_DIRTY to 0 iff the current repository contains NO unsaved work (has clean working directory). 
 #Otherwise 1 is used to indicate the existence of unsaved changes.
-string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_GIT_REPO_DIRTY=\"`git diff --no-ext-diff --ignore-submodules --ignore-space-at-eol --exit-code --quiet && echo 0 || echo 1`\" ")
+execute_process(COMMAND git diff --no-ext-diff --ignore-submodules --ignore-space-at-eol --exit-code --quiet RESULT_VARIABLE UFSEL_GIT_DIFF_RESULT)
+string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_GIT_REPO_DIRTY=${UFSEL_GIT_DIFF_RESULT} ")
