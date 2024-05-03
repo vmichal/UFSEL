@@ -109,21 +109,21 @@ namespace ufsel::units {
 		constexpr float toAmps() const { return raw_value * 1e-6f; }
 	};
 
-	/*Simple structure wrapping a short integer representing temperature in degrees of the centigrade scale.
+	/*Simple structure wrapping an integer representing temperature in degrees of the centigrade scale.
 		It should be prefered over plain ints throughout the codebase. Only right before transmission is it
 		allowed to convert Celsius to CAN protocol temperature encoding with supplied member function.*/
-	struct Temperature : Quantity<short, Temperature> {
-		//Internally stores temperature in tenths of degree centigrade
+	struct Temperature : Quantity<int, Temperature> {
+		//Internally stores temperature in milli degree centigrade
 
 		template<typename T>
-		constexpr static Temperature fromDegC(T degrees) { return {{ static_cast<underlying>(degrees * 10) }}; }
+		constexpr static Temperature fromDegC(T degrees) { return {{ static_cast<underlying>(degrees * 1'000) }}; }
 		template<typename T>
-		constexpr static Temperature fromKelvins(T K) { return {{ static_cast<underlying>(K * 10 - 273.15f * 10) }}; }
+		constexpr static Temperature fromKelvins(T K) { return {{ static_cast<underlying>(K * 1'000 - 273.15f * 1'000) }}; }
 
-		constexpr int toDegC() const { return raw_value / 10; }
-		constexpr int toTenthDegC() const { return raw_value; }
+		constexpr float toDegC() const { return raw_value * 1e-3f; }
+		constexpr int toMilliDegC() const { return raw_value; }
 
-		constexpr float toKelvins() const { return raw_value / 10.0f + 273.15f; }
+		constexpr float toKelvins() const { return raw_value * 1e-3f + 273.15f; }
 	};
 
 	/*Simple structure for transforming voltage to units of illumination (lux)  */
