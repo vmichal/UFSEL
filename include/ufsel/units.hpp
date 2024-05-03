@@ -88,12 +88,12 @@ namespace ufsel::units {
 	};
 
 	struct Torque : public Quantity<int, Torque> {
-		//Internally stores voltage in millionths of newtonmeter
+		//Internally stores torque in milli newtonmeter
 
 		template<typename T>
-		constexpr static Torque fromNewtonmeter(T Nm) { return {{ static_cast<underlying>(Nm * 1'000'000) }}; }
+		constexpr static Torque fromNewtonmeter(T Nm) { return {{ static_cast<underlying>(Nm * 1'000) }}; }
 
-		constexpr float toNewtonmeters() const { return raw_value / 1'000'000.0f; }
+		constexpr float toNewtonmeters() const { return raw_value * 1e-3f; }
 	};
 
 	struct Current : public Quantity<int, Current> {
@@ -106,7 +106,7 @@ namespace ufsel::units {
 
 		constexpr int   toMicroamps() const { return raw_value; }
 		constexpr int   toMilliamps() const { return raw_value / 1000; }
-		constexpr float toAmps() const { return raw_value / 1'000'000.0f; }
+		constexpr float toAmps() const { return raw_value * 1e-6f; }
 	};
 
 	/*Simple structure wrapping a short integer representing temperature in degrees of the centigrade scale.
