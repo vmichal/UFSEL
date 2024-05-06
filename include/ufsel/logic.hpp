@@ -135,12 +135,22 @@ namespace ufsel::logic {
 		threshold_comparator(T threshold_low, T threshold_high, Duration deglitch_delay_rising, std::optional<Duration> deglitch_delay_falling = std::nullopt)
 				: filter_{false, deglitch_delay_rising, deglitch_delay_falling}, threshold_high_{threshold_high}, threshold_low_{threshold_low} {}
 
-		[[nodiscard]]
-		edge update_and_consume_edge(T new_value) {
+		void update(T const new_value) {
 			bool const high_exceeded = filter_.get_filtered_value();
 			bool const critical = new_value >= (high_exceeded ? threshold_low_ : threshold_high_);
 
-			return filter_.update_and_consume_edge(critical);
+			filter_.update(critical);
+		}
+
+		[[nodiscard]]
+		edge consume_edge() {
+			return filter_.consume_edge();
+		}
+
+		[[nodiscard]]
+		edge update_and_consume_edge(T new_value) {
+			update(new_value);
+			return consume_edge();
 		}
 
 		[[nodiscard]]
