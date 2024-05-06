@@ -35,6 +35,8 @@ namespace ufsel::math {
 #endif
 
 #include <numbers>
+#include <array>
+#include <algorithm>
 
 #include "units.hpp"
 
@@ -67,6 +69,41 @@ namespace ufsel::math {
 
 		[[nodiscard]]
 		constexpr float get_output() const { return state_; }
+	};
+
+	// Implements a moving averga buffer with O(1) push and sum/average calculation complexity
+	template<typename T, std::size_t N>
+	class moving_average {
+		static_assert(N > 0, "To calculate an average, at least one element must be included.");
+
+		std::array<T, N> data_;
+		std::size_t write_index_ = 0;
+		T sum_ = T{};
+	public:
+
+		constexpr moving_average(T const initial_state = T{}) {
+			fill_array(initial_state);
+		}
+
+		constexpr void fill_array(T const state) {
+			std::ranges::fill(data_, state);
+		}
+
+		[[nodiscard]]
+		constexpr T sum() const { return sum_; }
+
+		constexpr void update(T const new_val) {
+			sum_ = sum_ - data_[write_index_] + new_val;
+			data_[write_index_] = new_val;
+			if (++write_index_ == N)
+				write_index_ = 0;
+		}
+
+		[[nodiscard]]
+		constexpr T get_output() const {
+			return sum() / N;
+		}
+
 	};
 
 } // end namespace ufsel::math
