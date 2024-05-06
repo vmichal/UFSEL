@@ -66,6 +66,12 @@ namespace ufsel::logic {
 				: filtered_value_{initial_value}, current_value_{initial_value}, deglitch_delay_rising_{deglitch_delay_rising}, deglitch_delay_falling_{deglitch_delay_falling.value_or(deglitch_delay_rising)} {}
 
 	private:
+		[[nodiscard]]
+		bool is_stable() const { return is_stable_; }
+
+	public:
+		edge consume_edge() { return std::exchange(filtered_edge_, edge::none); }
+
 		void update(bool new_value) {
 			if (new_value != current_value_) {
 				current_value_ = new_value;
@@ -84,12 +90,6 @@ namespace ufsel::logic {
 			filtered_value_ = current_value_;
 		}
 
-		edge consume_edge() { return std::exchange(filtered_edge_, edge::none); }
-
-		[[nodiscard]]
-		bool is_stable() const { return is_stable_; }
-
-	public:
 		edge update_and_consume_edge(bool new_value) {
 			update(new_value);
 			return consume_edge();
@@ -132,8 +132,8 @@ namespace ufsel::logic {
 		T threshold_high_, threshold_low_;
 
 	public:
-		threshold_comparator(T threshold_low, T threshold_high, Duration deglitch_delay)
-				: filter_{false, deglitch_delay}, threshold_high_{threshold_high}, threshold_low_{threshold_low} {}
+		threshold_comparator(T threshold_low, T threshold_high, Duration deglitch_delay_rising, std::optional<Duration> deglitch_delay_falling = std::nullopt)
+				: filter_{false, deglitch_delay_rising, deglitch_delay_falling}, threshold_high_{threshold_high}, threshold_low_{threshold_low} {}
 
 		[[nodiscard]]
 		edge update_and_consume_edge(T new_value) {
@@ -145,6 +145,9 @@ namespace ufsel::logic {
 
 		[[nodiscard]]
 		bool error_pending() const { return filter_.get_raw_value(); }
+
+		[[nodiscard]]
+		bool get_filtered_value() const { return filter_.get_filtered_value(); }
 	};
 
 } // end namespace ufsel::logic
