@@ -48,10 +48,35 @@ namespace ufsel::logic {
 		falling // transition true -> false (1 -> 0)
 	};
 
+	class error_latchable {
+		bool error_latched_ = false, error_persists_ = true;
+	public:
+
+		void latch_error() {
+			error_latched_ = true;
+			error_persists_ = true;
+		}
+
+		void set_clearable() {
+			error_persists_ = false;
+		}
+
+		bool clear_latched_error() {
+			bool const can_clear = can_be_cleared();
+			if (can_clear)
+				error_latched_ = false;
+			return can_clear;
+		}
+		[[nodiscard]]
+		bool error_latched() const { return error_latched_; }
+		[[nodiscard]]
+		bool can_be_cleared() const { return !error_persists_; }
+	};
+
 	// Wraps a deglitch (debouncing) algorithm for two-state boolean values. The filter must be periodically
 	// updated with the new value. The filtered output follows the raw input in delayed manner specified by deglitch_delays
 	// that are separate for the rising (false to true) and falling (true to false) transition.
-	struct deglitch_filter {
+	struct deglitch_filter : public error_latchable {
 
 	private:
 		bool filtered_value_, current_value_;
@@ -99,31 +124,6 @@ namespace ufsel::logic {
 		bool get_filtered_value() const { return filtered_value_; }
 		[[nodiscard]]
 		bool get_raw_value() const { return current_value_; }
-	};
-
-	class error_latchable {
-		bool error_latched_ = false, error_persists_ = true;
-	public:
-
-		void latch_error() {
-			error_latched_ = true;
-			error_persists_ = true;
-		}
-
-		void set_clearable() {
-			error_persists_ = false;
-		}
-
-		bool clear_latched_error() {
-			bool const can_clear = can_be_cleared();
-			if (can_clear)
-				error_latched_ = false;
-			return can_clear;
-		}
-		[[nodiscard]]
-		bool error_latched() const { return error_latched_; }
-		[[nodiscard]]
-		bool can_be_cleared() const { return !error_persists_; }
 	};
 
 	template<typename T>
