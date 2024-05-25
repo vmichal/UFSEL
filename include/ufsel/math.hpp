@@ -42,6 +42,13 @@ namespace ufsel::math {
 
 namespace ufsel::math {
 
+	// Implements a linear interpolation of value f(x) at x that is located between two neighbouring
+	// lookup table breakpoints a and b with associated values fa and fb, respectivelly.
+	template<typename BreakpointT, typename ValueT>
+	constexpr ValueT linear_interpolation(BreakpointT a, ValueT fa, BreakpointT x, BreakpointT b, ValueT fb) {
+		return (fb - fa) * ((x - a) / (b - a));
+	}
+
 	// A simple first-order infinite-impulse-response (IIR) digital lowpass filter.
 	// Once constructed, the update function shall be called regularly at the sampling frequency fs (the inverse
 	// of the sampling period Ts). Note that the filter time constant tau is not 1 / fs but rather 1 / (2 * pi * fs)
@@ -51,6 +58,7 @@ namespace ufsel::math {
 		float tau_; // Time constant [s] of the filter
 		float alpha_; // Coefficient of the filter, alpha = Ts_ / tau, where tau = 1 / (fc * 2 * pi)
 		float state_ = 0.0f; // Filtered output
+		float last_input_ = 0.0f; // Last value the update function was called with
 
 	public:
 		// Constructor taking the sampling frequency and the cutoff frequency. The initial state may be omitted (default is 0)
@@ -60,6 +68,7 @@ namespace ufsel::math {
 
 		constexpr void update(float input) {
 			state_ = (1.0f - alpha_) * state_ + alpha_ * input;
+			last_input_ = input;
 		}
 
 		// Overrides the system state, useful e.g. to set initial conditions
@@ -69,6 +78,8 @@ namespace ufsel::math {
 
 		[[nodiscard]]
 		constexpr float get_output() const { return state_; }
+		[[nodiscard]]
+		constexpr float get_last_input() const { return last_input_; }
 	};
 
 	// Implements a moving averga buffer with O(1) push and sum/average calculation complexity
