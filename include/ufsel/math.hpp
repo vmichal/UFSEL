@@ -49,37 +49,48 @@ namespace ufsel::math {
 		return (fb - fa) * ((x - a) / (b - a));
 	}
 
+	constexpr float tau_to_fc(float const tau) {
+		//TODO currently can't use Duration and Frequency since they use ms and Hz internally
+		// That would make a frequency corresponding e.g. to 8 s period completely useless
+		return 1.0f / (tau * 2 * std::numbers::pi_v<float>);
+
+	}
+
 	// A simple first-order infinite-impulse-response (IIR) digital lowpass filter.
 	// Once constructed, the update function shall be called regularly at the sampling frequency fs (the inverse
 	// of the sampling period Ts). Note that the filter time constant tau is not 1 / fs but rather 1 / (2 * pi * fs)
 	// Mind the difference between frequency and angular frequency.
+	template<typename T = float>
 	class lowpass_IIR_1st_order {
 		float Ts_; // Sampling period [s]; the update function must be called at this interval
 		float tau_; // Time constant [s] of the filter
 		float alpha_; // Coefficient of the filter, alpha = Ts_ / tau, where tau = 1 / (fc * 2 * pi)
-		float state_ = 0.0f; // Filtered output
-		float last_input_ = 0.0f; // Last value the update function was called with
+		T state_ = 0.0f; // Filtered output
+		T last_input_ = 0.0f; // Last value the update function was called with
 
 	public:
 		// Constructor taking the sampling frequency and the cutoff frequency. The initial state may be omitted (default is 0)
-		constexpr lowpass_IIR_1st_order(Frequency fs, Frequency fc, float initial_state = 0.0f)
+		constexpr lowpass_IIR_1st_order(Frequency fs, Frequency fc, T initial_state = T{})
 			: Ts_(1.0f / fs.toHertz()), tau_(1.0f / (fc.toHertz() * 2 * std::numbers::pi_v<float>)), alpha_{Ts_ / tau_}, state_{initial_state} {}
+		// Constructor taking the sampling frequency and the time constant (inverse of cutoff angular frequency). The initial state may be omitted (default is 0)
+		constexpr lowpass_IIR_1st_order(Frequency fs, Duration tau, T initial_state = T{})
+			: Ts_(1.0f / fs.toHertz()), tau_{tau.toSeconds()}, alpha_{Ts_ / tau_}, state_{initial_state} {}
 
 
-		constexpr void update(float input) {
+		constexpr void update(T input) {
 			state_ = (1.0f - alpha_) * state_ + alpha_ * input;
 			last_input_ = input;
 		}
 
 		// Overrides the system state, useful e.g. to set initial conditions
-		constexpr void set_state(float new_state) {
+		constexpr void set_state(T new_state) {
 			state_ = new_state;
 		}
 
 		[[nodiscard]]
-		constexpr float get_output() const { return state_; }
+		constexpr T get_output() const { return state_; }
 		[[nodiscard]]
-		constexpr float get_last_input() const { return last_input_; }
+		constexpr T get_last_input() const { return last_input_; }
 	};
 
 	// Implements a moving averga buffer with O(1) push and sum/average calculation complexity
