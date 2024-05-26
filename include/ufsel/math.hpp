@@ -49,6 +49,14 @@ namespace ufsel::math {
 		return (fb - fa) * ((x - a) / (b - a));
 	}
 
+	// Sign-extends the source value that is represented by a signed int of source_bit_count bits
+	// to the full range of Tresult
+	template<typename Tresult, std::size_t source_bit_count, typename Targ>
+	constexpr Tresult sign_extend(Targ const arg) {
+		bool const is_negative = arg & (1 << (source_bit_count - 1));
+		return is_negative ? (1 << source_bit_count) - static_cast<Tresult>(arg) : arg;
+	}
+
 	constexpr float tau_to_fc(float const tau) {
 		//TODO currently can't use Duration and Frequency since they use ms and Hz internally
 		// That would make a frequency corresponding e.g. to 8 s period completely useless
@@ -65,8 +73,8 @@ namespace ufsel::math {
 		float Ts_; // Sampling period [s]; the update function must be called at this interval
 		float tau_; // Time constant [s] of the filter
 		float alpha_; // Coefficient of the filter, alpha = Ts_ / tau, where tau = 1 / (fc * 2 * pi)
-		T state_ = 0.0f; // Filtered output
-		T last_input_ = 0.0f; // Last value the update function was called with
+		T state_ = T{}; // Filtered output
+		T last_input_ = T{}; // Last value the update function was called with
 
 	public:
 		// Constructor taking the sampling frequency and the cutoff frequency. The initial state may be omitted (default is 0)

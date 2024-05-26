@@ -95,7 +95,16 @@ namespace ufsel::logic {
 		bool is_stable() const { return is_stable_; }
 
 	public:
+		[[nodiscard]]
 		edge consume_edge() { return std::exchange(filtered_edge_, edge::none); }
+
+		[[nodiscard]]
+		bool consume_edge_if(edge e) {
+			bool const match = filtered_edge_ == e;
+			if (match)
+				filtered_edge_ = edge::none;
+			return match;
+		}
 
 		void update(bool new_value) {
 			if (new_value != current_value_) {
@@ -115,6 +124,7 @@ namespace ufsel::logic {
 			filtered_value_ = current_value_;
 		}
 
+		[[nodiscard]]
 		edge update_and_consume_edge(bool new_value) {
 			update(new_value);
 			return consume_edge();
