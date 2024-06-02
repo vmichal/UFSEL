@@ -53,8 +53,10 @@ namespace ufsel::math {
 	// to the full range of Tresult
 	template<typename Tresult, std::size_t source_bit_count, typename Targ>
 	constexpr Tresult sign_extend(Targ const arg) {
-		bool const is_negative = arg & (1 << (source_bit_count - 1));
-		return is_negative ? (1 << source_bit_count) - static_cast<Tresult>(arg) : arg;
+		Targ const clamped_to_range = arg & ((1 << source_bit_count) - 1);
+		bool const is_negative = clamped_to_range & (1 << (source_bit_count - 1));
+		//TODO need to provide static tests for this
+		return is_negative ? (1 << source_bit_count) - static_cast<Tresult>(clamped_to_range) : clamped_to_range;
 	}
 
 	constexpr float tau_to_fc(float const tau) {
