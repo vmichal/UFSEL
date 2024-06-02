@@ -46,7 +46,7 @@ namespace ufsel::math {
 	// lookup table breakpoints a and b with associated values fa and fb, respectivelly.
 	template<typename BreakpointT, typename ValueT>
 	constexpr ValueT linear_interpolation(BreakpointT a, ValueT fa, BreakpointT x, BreakpointT b, ValueT fb) {
-		return (fb - fa) * ((x - a) / (b - a));
+		return fa + (fb - fa) * ((x - a) / (b - a));
 	}
 
 	// Sign-extends the source value that is represented by a signed int of source_bit_count bits
