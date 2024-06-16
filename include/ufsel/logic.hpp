@@ -49,7 +49,7 @@ namespace ufsel::logic {
 	};
 
 	class error_latchable {
-		bool error_latched_ = false, error_persists_ = true;
+		bool error_latched_ = false, error_persists_ = false;
 	public:
 
 		void latch_error() {
