@@ -73,6 +73,43 @@ namespace ufsel::logic {
 		bool can_be_cleared() const { return !error_persists_; }
 	};
 
+	class edge_detector {
+
+		bool value_;
+		edge edge_ = edge::none;
+
+	public:
+
+		explicit edge_detector(bool initial_value) : value_{initial_value} {}
+		[[nodiscard]]
+		edge consume_edge() { return std::exchange(edge_, edge::none); }
+
+		[[nodiscard]]
+		bool consume_edge_if(edge e) {
+			bool const match = edge_ == e;
+			if (match)
+				edge_ = edge::none;
+			return match;
+		}
+
+		void update(bool new_value) {
+			if (new_value != value_) {
+				value_ = new_value;
+				edge_ = value_ ? edge::rising : edge::falling;
+			}
+		}
+
+		[[nodiscard]]
+		edge update_and_consume_edge(bool new_value) {
+			update(new_value);
+			return consume_edge();
+		}
+
+		[[nodiscard]]
+		bool get_value() const { return value_; }
+
+	};
+
 	// Wraps a deglitch (debouncing) algorithm for two-state boolean values. The filter must be periodically
 	// updated with the new value. The filtered output follows the raw input in delayed manner specified by deglitch_delays
 	// that are separate for the rising (false to true) and falling (true to false) transition.
