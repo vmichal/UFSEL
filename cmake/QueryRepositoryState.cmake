@@ -22,7 +22,7 @@ string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_QUERY_REPOSITORY_STATE")
 #Define symbol UFSEL_GIT_COMMIT_HASH to the sha1 of current HEAD, from which only eight leading characters are cut.
 execute_process(COMMAND git rev-parse HEAD OUTPUT_VARIABLE UFSEL_REV_PARSE_RESULT)
 string(STRIP "${UFSEL_REV_PARSE_RESULT}" UFSEL_REV_PARSE_RESULT) # Strip leading and trailing whitespaces
-string(SUBSTRING "${UFSEL_REV_PARSE_RESULT}" 32 8 UFSEL_REV_PARSE_RESULT)
+string(SUBSTRING "${UFSEL_REV_PARSE_RESULT}" 0 8 UFSEL_REV_PARSE_RESULT)
 string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_GIT_COMMIT_HASH=${UFSEL_REV_PARSE_RESULT} ")
 
 #Define symbol UFSEL_GIT_REPO_DIRTY to 0 iff the current repository contains NO unsaved work (has clean working directory). 
