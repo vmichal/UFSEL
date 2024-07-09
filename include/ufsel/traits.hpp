@@ -19,6 +19,9 @@
 #include <type_traits>
 #include <utility>
 #include <tuple>
+#include <span>
+#include <cstring>
+#include <algorithm>
 
 namespace ufsel::traits {
 
@@ -101,5 +104,42 @@ namespace ufsel::traits {
 
 	template<typename ... Args>
 	using variadic_list_head_type_t = typename variadic_list_head_type<Args...>::type;
+
+
+	struct enumerator_doc {
+		int enumerator;
+		char const * name_, *desc_;
+	};
+
+	struct enumeration_doc {
+		std::span<enumerator_doc const> enumerators_;
+
+		[[nodiscard]]
+		char const * get_name(int value) const {
+			auto const iter = std::ranges::find(enumerators_, value, &enumerator_doc::enumerator);
+			return iter != end(enumerators_) ? iter->name_ : "";
+		}
+
+		[[nodiscard]]
+		char const * get_description(int value) const {
+			auto const iter = std::ranges::find(enumerators_, value, &enumerator_doc::enumerator);
+			return iter != end(enumerators_) ? iter->desc_ : "";
+		}
+
+		[[nodiscard]]
+		std::optional<int> by_name(char const * name) const {
+			auto const iter = std::ranges::find_if(enumerators_, [name](enumerator_doc e) { return strcmp(e.desc_, name) == 0; });
+			if ( iter != end(enumerators_))
+				return iter->enumerator;
+			return std::nullopt;
+		}
+	};
+
+#define DEFINE_ENUM_DOC(doc_name, ...)                                                      \
+constexpr std::array __ ## doc_name ## _array  {                                            \
+				__VA_ARGS__                                                                 \
+};                                                                                          \
+constexpr ufsel::traits::enumeration_doc doc_name{__ ## doc_name ## _array};
+
 
 } // end namespace ufsel::traits
