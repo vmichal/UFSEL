@@ -36,6 +36,7 @@ namespace ufsel::logic {
 
 #include <numbers>
 #include <utility>
+#include <optional>
 
 #include "units.hpp"
 #include "time.hpp"
