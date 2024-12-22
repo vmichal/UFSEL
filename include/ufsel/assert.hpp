@@ -30,8 +30,8 @@ namespace ufsel::assertion {
 	constexpr bool enableAssert = true;
 	constexpr bool breakInFailedAssert = false;
 
-        // The expected function signature for "assertion failed" and "unreachable code reached" callbacks (Exposition only):
-        using assertionHandlerFun = void(*)(char const * const file, char const * const function, int line);
+	// Exposition only: The expected function signature for "assertion failed" and "unreachable code reached" callbacks
+	using assertionHandlerFun = void(*)(char const * const file, char const * const function, int line);
 
 	[[noreturn]] inline void assertionFailedHandler(char const * const file, char const * const function, int line) {
 		for (;;);

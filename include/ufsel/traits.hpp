@@ -13,7 +13,7 @@
  */
 
 #if !defined(UFSEL_TRAITS)
-#error You must not include this file without including the Utility cmake module.
+#error You must not include this file without including the Traits cmake module.
 #endif
 
 #include <type_traits>
