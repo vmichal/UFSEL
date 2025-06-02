@@ -178,15 +178,15 @@ namespace ufsel::logic {
 	template<typename T>
 	class threshold_comparator : public error_latchable {
 		deglitch_filter filter_;
-		T threshold_high_, threshold_low_;
+		T rising_threshold_, falling_threshold_;
 
 	public:
-		threshold_comparator(T threshold_low, T threshold_high, Duration deglitch_delay_rising, std::optional<Duration> deglitch_delay_falling = std::nullopt)
-				: filter_{false, deglitch_delay_rising, deglitch_delay_falling}, threshold_high_{threshold_high}, threshold_low_{threshold_low} {}
+		threshold_comparator(T falling_threshold, T rising_threshold, Duration deglitch_delay_rising, std::optional<Duration> deglitch_delay_falling = std::nullopt)
+				: filter_{false, deglitch_delay_rising, deglitch_delay_falling}, rising_threshold_{rising_threshold}, falling_threshold_{falling_threshold} {}
 
 		void update(T const new_value) {
 			bool const high_exceeded = filter_.get_filtered_value();
-			bool const critical = new_value >= (high_exceeded ? threshold_low_ : threshold_high_);
+			bool const critical = new_value >= (high_exceeded ? falling_threshold_ : rising_threshold_);
 
 			filter_.update(critical);
 		}
@@ -207,6 +207,12 @@ namespace ufsel::logic {
 
 		[[nodiscard]]
 		bool get_filtered_value() const { return filter_.get_filtered_value(); }
+
+		// Exposition of underlying members, primarily for extctrl-style access to software parameters
+		T & rising_threshold() { return rising_threshold_; }
+		T const & rising_threshold() const { return rising_threshold_; }
+		T & falling_threshold() { return falling_threshold_; }
+		T const & falling_threshold() const { return falling_threshold_; }
 	};
 
 } // end namespace ufsel::logic
