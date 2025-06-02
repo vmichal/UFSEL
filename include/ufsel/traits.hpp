@@ -136,10 +136,12 @@ namespace ufsel::traits {
 	};
 
 #define DEFINE_ENUM_DOC(doc_name, ...)                                                      \
-constexpr std::array __ ## doc_name ## _array  {                                            \
+constexpr std::array enum_doc_ ## doc_name ## _array  {                                            \
 				__VA_ARGS__                                                                 \
 };                                                                                          \
-constexpr ufsel::traits::enumeration_doc doc_name{__ ## doc_name ## _array};
+constexpr ufsel::traits::enumeration_doc doc_name{enum_doc_ ## doc_name ## _array};
 
+#define DEFINE_ENUMERATOR_DOC(enum_name, enumerator, description) \
+	ufsel::traits::enumerator_doc{(int)enum_name::enumerator, #enumerator, description}
 
 } // end namespace ufsel::traits
