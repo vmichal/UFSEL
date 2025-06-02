@@ -26,6 +26,9 @@ namespace ufsel::memory {
 		typename std::aligned_storage<sizeof(T), alignof(T)>::type buffer_[N];
 		bool already_allocated_ = false;
 
+		bool already_allocated() const { return already_allocated_; }
+		std::size_t size() const { return N; }
+
 		using value_type = T;
 
 		T* allocate(std::size_t size) {
