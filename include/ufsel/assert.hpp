@@ -78,5 +78,11 @@ namespace ufsel::assertion {
 #if defined UFSEL_USING_ASSERT
 	#define assert_unreachable() ufsel::assertion::assert_unreachable_fun(__FILE__, __func__, __LINE__)
 	#define assert(cond) ufsel::assertion::assert_fun(cond, __FILE__, __func__, __LINE__)
+#elif defined UFSEL_USING_CHEAP_ASSERT
+	// A cheaper alternative that does not use path and function name (significantly reduces memory footprint
+	// when additional information is not required (e.g. for units w/o stdout such as BL).
+	#define assert_unreachable() ufsel::assertion::assert_unreachable_fun("", "", __LINE__)
+	#define assert(cond) ufsel::assertion::assert_fun(cond, "", "", __LINE__)
 #endif
+
 
