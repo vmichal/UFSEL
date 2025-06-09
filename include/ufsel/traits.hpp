@@ -22,6 +22,7 @@
 #include <span>
 #include <cstring>
 #include <algorithm>
+#include <optional>
 
 namespace ufsel::traits {
 
