@@ -81,10 +81,10 @@ namespace ufsel::math {
 	public:
 		// Constructor taking the sampling frequency and the cutoff frequency. The initial state may be omitted (default is 0)
 		constexpr lowpass_IIR_1st_order(Frequency fs, Frequency fc, T initial_state = T{})
-			: Ts_(1.0f / fs.toHertz()), tau_(1.0f / (fc.toHertz() * 2 * std::numbers::pi_v<float>)), alpha_{Ts_ / tau_}, state_{initial_state} {}
+			: Ts_(1.0f / fs.toHertz()), tau_(0), alpha_{0}, state_{initial_state} { set_fc(fc.toHertz()); }
 		// Constructor taking the sampling frequency and the time constant (inverse of cutoff angular frequency). The initial state may be omitted (default is 0)
 		constexpr lowpass_IIR_1st_order(Frequency fs, Duration tau, T initial_state = T{})
-			: Ts_(1.0f / fs.toHertz()), tau_{tau.toSeconds()}, alpha_{Ts_ / tau_}, state_{initial_state} {}
+			: Ts_(1.0f / fs.toHertz()), tau_{0}, alpha_{0}, state_{initial_state} { set_tau(tau.toSeconds()); }
 
 
 		constexpr void update(T input) {
@@ -101,6 +101,26 @@ namespace ufsel::math {
 		constexpr T get_output() const { return state_; }
 		[[nodiscard]]
 		constexpr T get_last_input() const { return last_input_; }
+
+		// Getters for CANEPP-style modifications
+		[[nodiscard]]
+		constexpr float Ts() { return Ts_; }
+		[[nodiscard]]
+		constexpr float tau() { return tau_; }
+		[[nodiscard]]
+		constexpr float fc() { return 1.0f / (tau_ * 2 * std::numbers::pi_v<float>); }
+		[[nodiscard]]
+		constexpr float alpha() { return alpha_; }
+
+		void set_fc(float const fc_Hz) {
+			tau_ = 1.0f / (fc_Hz * 2 * std::numbers::pi_v<float>);
+			alpha_ = Ts_ / tau_;
+		}
+
+		void set_tau(float const tau_s) {
+			tau_ = tau_s;
+			alpha_ = Ts_ / tau_;
+		}
 	};
 
 	// Implements a moving averga buffer with O(1) push and sum/average calculation complexity
