@@ -143,6 +143,9 @@ namespace ufsel::math {
 		void new_sample() {
 			filter_.update(readout_ref_);
 		}
+
+		// For CANEPP-style parameterization
+		ufsel::math::lowpass_IIR_1st_order<float> &filter() { return filter_; }
 	};
 
 	// Combines a readout reference (typically to ADC reading) with a low pass filter and a conversion function on top.
