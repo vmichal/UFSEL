@@ -25,7 +25,7 @@
 #pragma message "You did not supply configuration file to UFSEL. Using default configuration."
 
 namespace ufsel::math {
-	// ufsel::math requires no configuration
+	using readout_reference_t = std::uint32_t volatile&;
 } // end namespace ufsel::math
 
 #else
@@ -124,6 +124,45 @@ namespace ufsel::math {
 			tau_ = tau_s;
 			alpha_ = Ts_ / tau_;
 		}
+	};
+
+	// Combines a readout reference (typically to ADC reading) with a low pass filter
+	class filtered_measurement {
+		readout_reference_t readout_ref_;
+		lowpass_IIR_1st_order<float> filter_;
+
+	public:
+		filtered_measurement(readout_reference_t readout_ref, Frequency fs, Frequency fc) : readout_ref_{readout_ref},
+			filter_{fs, fc, 0.0f} {}
+
+		[[nodiscard]]
+		std::int16_t filtered_reading() const {return filter_.get_output(); }
+		[[nodiscard]]
+		std::int16_t unfiltered_reading() const {return readout_ref_; }
+
+		void new_sample() {
+			filter_.update(readout_ref_);
+		}
+	};
+
+	// Combines a readout reference (typically to ADC reading) with a low pass filter and a conversion function on top.
+	// Includes a correction gain and offset intended for use with CANEPP common objects CANEPP_ADC_CALIB
+	template<typename T>
+	class converted_filtered_measurement : public filtered_measurement {
+		using conv_fun_t = T (*)(std::int16_t);
+
+		conv_fun_t conversion_;
+	public: // Constants accessible via CANEPP
+		float corr_gain_;
+		T corr_offset_;
+	public:
+		converted_filtered_measurement(readout_reference_t readout_ref, Frequency fs, Frequency fc, conv_fun_t conversion, float correction_gain = 1.0f, T correction_offset = T{})
+			:filtered_measurement{readout_ref, fs, fc}, conversion_{conversion}, corr_gain_{correction_gain}, corr_offset_{correction_offset} {}
+
+		[[nodiscard]]
+		auto filtered() const { return corr_offset_ + corr_gain_ * std::invoke(conversion_, filtered_reading()); }
+		[[nodiscard]]
+		auto unfiltered() const { return corr_offset_ + corr_gain_ * std::invoke(conversion_, unfiltered_reading()); }
 	};
 
 	// Implements a moving averga buffer with O(1) push and sum/average calculation complexity
