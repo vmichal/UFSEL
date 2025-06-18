@@ -63,7 +63,10 @@ namespace ufsel::math {
 		//TODO currently can't use Duration and Frequency since they use ms and Hz internally
 		// That would make a frequency corresponding e.g. to 8 s period completely useless
 		return 1.0f / (tau * 2 * std::numbers::pi_v<float>);
+	}
 
+	constexpr float fc_to_tau(float const fc) {
+		return tau_to_fc(fc); // Same mathematical expression (inverse relationship)
 	}
 
 	// A simple first-order infinite-impulse-response (IIR) digital lowpass filter.
@@ -108,12 +111,12 @@ namespace ufsel::math {
 		[[nodiscard]]
 		constexpr float tau() { return tau_; }
 		[[nodiscard]]
-		constexpr float fc() { return 1.0f / (tau_ * 2 * std::numbers::pi_v<float>); }
+		constexpr float fc() { return tau_to_fc(tau_); }
 		[[nodiscard]]
 		constexpr float alpha() { return alpha_; }
 
 		void set_fc(float const fc_Hz) {
-			tau_ = 1.0f / (fc_Hz * 2 * std::numbers::pi_v<float>);
+			tau_ = fc_to_tau(fc_Hz);
 			alpha_ = Ts_ / tau_;
 		}
 
