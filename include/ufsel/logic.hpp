@@ -120,7 +120,7 @@ namespace ufsel::logic {
 	private:
 		bool filtered_value_, current_value_;
 		SysTickTimer last_change_;
-		Duration const deglitch_delay_rising_, deglitch_delay_falling_;
+		Duration deglitch_delay_rising_, deglitch_delay_falling_;
 		edge filtered_edge_ = edge::none;
 		bool is_stable_ = false;
 
@@ -173,6 +173,12 @@ namespace ufsel::logic {
 		bool get_filtered_value() const { return filtered_value_; }
 		[[nodiscard]]
 		bool get_raw_value() const { return current_value_; }
+
+		// Exposition of underlying members, primarily for CANEPP-style access to software parameters
+		[[nodiscard]]
+		Duration& deglitch_delay_rising() { return deglitch_delay_rising_; }
+		[[nodiscard]]
+		Duration& deglitch_delay_falling() { return deglitch_delay_falling_; }
 	};
 
 	template<typename T>
@@ -208,11 +214,15 @@ namespace ufsel::logic {
 		[[nodiscard]]
 		bool get_filtered_value() const { return filter_.get_filtered_value(); }
 
-		// Exposition of underlying members, primarily for extctrl-style access to software parameters
+		// Exposition of underlying members, primarily for CANEPP-style access to software parameters
 		T & rising_threshold() { return rising_threshold_; }
 		T const & rising_threshold() const { return rising_threshold_; }
 		T & falling_threshold() { return falling_threshold_; }
 		T const & falling_threshold() const { return falling_threshold_; }
+		[[nodiscard]]
+		Duration& deglitch_delay_rising() { return filter_.deglitch_delay_rising(); }
+		[[nodiscard]]
+		Duration& deglitch_delay_falling() { return filter_.deglitch_delay_rising(); }
 	};
 
 } // end namespace ufsel::logic
