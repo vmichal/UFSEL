@@ -166,6 +166,11 @@ namespace ufsel::math {
 		auto filtered() const { return corr_offset_ + corr_gain_ * std::invoke(conversion_, filtered_reading()); }
 		[[nodiscard]]
 		auto unfiltered() const { return corr_offset_ + corr_gain_ * std::invoke(conversion_, unfiltered_reading()); }
+
+		// For CANEPP access
+		void set_conversion_function(conv_fun_t conv) {
+			conversion_ = conv;
+		}
 	};
 
 	// Implements a moving averga buffer with O(1) push and sum/average calculation complexity
