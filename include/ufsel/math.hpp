@@ -37,6 +37,7 @@ namespace ufsel::math {
 #include <numbers>
 #include <array>
 #include <algorithm>
+#include <functional>
 
 #include "units.hpp"
 
