@@ -119,7 +119,7 @@ namespace ufsel::logic {
 
 	private:
 		bool filtered_value_, current_value_;
-		SysTickTimer last_change_;
+		ufsel::time::SysTickTimer last_change_;
 		Duration deglitch_delay_rising_, deglitch_delay_falling_;
 		edge filtered_edge_ = edge::none;
 		bool is_stable_ = false;

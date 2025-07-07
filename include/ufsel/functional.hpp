@@ -195,7 +195,7 @@ namespace ufsel::functional {
 	// or the specified time runs out (in which case false is returned).
 	template<typename Pred> requires std::predicate<Pred>
 	inline bool WaitUntilOrTimeout(Pred && pred, Duration const timeout) {
-		Timestamp const start = Timestamp::Now();
+		auto const start = ufsel::time::Timestamp::Now();
 		for (;;) {
 			if (std::invoke(pred))
 				return true;
