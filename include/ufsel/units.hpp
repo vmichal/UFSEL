@@ -194,7 +194,7 @@ namespace ufsel::units {
 		static constexpr Power fromKilowatts(signed power) { return {{ power * 1'000 }}; }
 
 		constexpr signed toWatts() const { return raw_value; }
-		constexpr signed toKilowatts() const { return raw_value / 1'000; }
+		constexpr  float toKilowatts() const { return raw_value / 1'000.f; }
 
 	};
 
