@@ -153,7 +153,7 @@ namespace ufsel::itertools {
 		struct zipped_iterable {
 			using my_traits = zip_iterator_traits<Ranges...>;
 
-			std::tuple<Ranges...> ranges_;
+			std::tuple<Ranges...> ranges_; // TODO this probably should capture by reference? Check that no copy is made!
 
 
 			template<typename ...Iters>
@@ -175,7 +175,7 @@ namespace ufsel::itertools {
 	template<std::ranges::range ...Ranges>
 	[[nodiscard]]
 	constexpr impl::zipped_iterable<Ranges...> zip(Ranges&& ...ranges) {
-		return {{ ranges... }};
+		return {{ ranges... }}; // TODO probably call forward, check together with copy in zipped_iterable
 	}
 
 	/* Implements Python-like syntax of range based iteration.

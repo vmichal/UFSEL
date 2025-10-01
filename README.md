@@ -3,9 +3,9 @@ Utility FSE Library
 ===================
 
 Developed and maintained by Vojtěch Michal<br/> 
-at eForce FEE Prague Formula, 2020, 2021
+at eForce (FEE) Prague Formula, 2020-2025
 
-Universal collection of mostly header only libraries containing hopefully useful stuff: 
+Universal collection of mostly header-only libraries containing hopefully useful stuff: 
 wrappers, helper functions and/or classes, as well as meta utilities like git commit querying.
 
 ## General overview
@@ -39,7 +39,7 @@ its path in `.gitmodules`. Submodules hosted on the same server need to be refer
 To use a specific 'module' X of UFSEL library to its full potential, include the cmake script corresponding to X in your `CMakeLists.txt`.
 Add this line (or similar depending on your directory structure) to your `CMakeLists.txt` file:
 ```
-include("${CMAKE_CURRENT_LIST_DIR}/ufsel/cmake/featureYouAreInterestedIn.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/ufsel/cmake/FeatureYouAreInterestedIn.cmake")
 ```
 List of *features* you may be interested in follows. You can also check the directory `ufsel/cmake` to see precise file names. 
 
@@ -68,13 +68,18 @@ SET(CONFIG_FILES "-DUFSEL_CONFIGURATION_FILE=\"<ufsel-configuration.hpp>\"")
 
 ### Currently supported features
 
- - **QueryRepositoryState** ... Storesh SHA1 of ompiled git commit and allows you to query state of the repository at runtime
- - **BitOperations** ... Bit operations, integer slicing, bit iteration
- - **Itertools** ... Collection of helpers bringing Python-like syntax to C++ iteration
- - **Units** ... Collection of physical units. Defines literals, conversion operators and arithmetic.
  - **Assert** ... Implementation of macros `assert()` and `assert_unreachable()`
- - **Memory** ... Logic for advanced memory manipulation (static memory allocator for standard containers)
+ - **BitOperations** ... Bit operations, integer slicing, bit iteration
+ - **Units** ... Collection of physical units. Defines literals, conversion operators and arithmetic.
+ - **Coroutine** ... Various types for coroutine support missing in the standard library (as of C++20) - ability to wait on predicates or for fixed duration, wrappers for tasks and generators.
+ - **DummySyscalls** ... Minimal implementation of some syscall related functions to silence linker warnings.
  - **Functional** ... Higher order functions and types enabling more precise control over the flow of control. Also algorithms for tuples.
+ - **Itertools** ... Collection of helpers bringing Python-like syntax to C++ iteration
+ - **Logic** ... OPerations on digital signals - edge detection, deglitch filters, comparators with hysteresis, etc.
+ - **Math** ... Various mathematical functions, digital filters, machinery for filtering raw ADC readings, etc.
+ - **Memory** ... Logic for advanced memory manipulation (static memory allocator for standard containers)
+ - **QueryRepositoryState** ... Storesh SHA1 of ompiled git commit and allows you to query state of the repository at runtime
+ - **Time** ... High level (and low resolution) timing functionality - `Timestamp`, `SysTickTimer`, etc.
  - **Traits** ... Generaly useful types and concepts, queries of properties of types etc.
 
  ## QueryRepositoryState
@@ -466,5 +471,4 @@ into the global namespace.<br/>
 ## Traits
 TODO to be filled
 
-
-	
+TODO reorder these sections to match the order given in "Currently supported features". Provide documentation of all other modules.
