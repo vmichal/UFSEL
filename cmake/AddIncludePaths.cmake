@@ -15,3 +15,4 @@ endif()
 set(IncludePathAdded YES)
 
 include_directories(SYSTEM ufsel/include)
+#set(UFSEL_SRC "" PARENT_SCOPE)
