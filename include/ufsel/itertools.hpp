@@ -183,9 +183,9 @@ namespace ufsel::itertools {
 	Allows you to use the following construct `for (auto const [index, elem] : enumerate(container, start) {}`
 	to iterate over all elements of the container whilst simultaneously iterating over indices in range [start, size(container)).
 	Argument start may be omitted, in which case it defaults to zero.*/
-	template<std::ranges::range Range>
+	template<std::ranges::range Range, typename IndexT = int>
 	[[nodiscard]]
-	constexpr auto enumerate(Range&& range, std::size_t start = 0) {
+	constexpr auto enumerate(Range&& range, IndexT start = 0) {
 		return zip(std::views::iota(start), std::forward<Range>(range));
 	}
 
