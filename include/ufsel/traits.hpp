@@ -26,6 +26,20 @@
 
 namespace ufsel::traits {
 
+	//TODO test this thoroughly
+	template<typename U, template<typename ...> class Template>
+	struct is_specialization_of : std::false_type {};
+
+	template<template<typename ...> class Template, typename ... Args>
+	struct is_specialization_of<Template<Args...>, Template> : std::true_type {};
+
+	template<typename U, template<typename ...> class Template>
+	constexpr bool is_specialization_of_v = is_specialization_of<U, Template>::value;
+
+	template<typename U, template<typename ...> class Template>
+	concept specialization_of = is_specialization_of_v<U, Template>;
+
+
 	namespace detail {
 		template<typename T>
 		struct is_integer_sequence : std::false_type {};

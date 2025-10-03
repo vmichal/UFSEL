@@ -20,6 +20,10 @@
 
 namespace ufsel::traits::tests {
 
+	using vec = std::vector<int>;
+	static_assert(is_specialization_of<vec, std::vector>::value);
+	static_assert(!is_specialization_of<vec, std::basic_string>::value);
+
 	// Test that traits::is_integer_sequence works properly...
 	// That it recognizes valid specializations of std::integer_sequence
 	static_assert(is_integer_sequence_v<std::make_integer_sequence<int, 13>>);
