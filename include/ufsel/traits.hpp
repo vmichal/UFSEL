@@ -40,6 +40,17 @@ namespace ufsel::traits {
 	concept specialization_of = is_specialization_of_v<U, Template>;
 
 
+	// Type trait and concept detecting that the given type is integral other than bool
+	template<typename T>
+	constexpr bool is_nonbool_integral_v = std::is_integral_v<T> && not std::is_same_v<T, bool>;
+
+	template<typename T>
+	struct is_nonbool_integral : std::bool_constant<is_nonbool_integral_v<T>> {};
+
+	template<typename T>
+	concept nonbool_integral = is_nonbool_integral_v<T>;
+
+
 	namespace detail {
 		template<typename T>
 		struct is_integer_sequence : std::false_type {};

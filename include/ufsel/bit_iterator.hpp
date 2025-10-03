@@ -95,7 +95,7 @@ namespace ufsel::bit {
 		Useable by all standard algorithms with iterator based API.*/
 		template<typename T, bool use_reference = false>
 		struct bit_iterator {
-			static_assert(std::is_integral_v<T> && not std::is_same_v<T, bool>);
+			static_assert(traits::is_nonbool_integral_v<T>);
 
 			//Types necessary for std::iterator_traits
 			using difference_type = std::ptrdiff_t;
@@ -435,7 +435,7 @@ namespace ufsel::bit {
 	//Call to this function can be followed by | operators to customize the behaviour
 	template<typename T>
 	constexpr auto iterate(T value) {
-		static_assert(impl::is_sensible_integral_v<T>, "Pls, gimme something sensible.");
+		static_assert(traits::is_nonbool_integral_v<T>, "Pls, gimme something nonbool.");
 		return iter::impl::Iterable<false, T>{value};
 	}
 
@@ -444,7 +444,7 @@ namespace ufsel::bit {
 	template<typename T>
 	constexpr auto iterate_mutable(T& value) {
 		static_assert(!std::is_const_v<T>, "Don't pass constant values when you desire mutation!");
-		static_assert(impl::is_sensible_integral_v<T>, "Pls, gimme something sensible.");
+		static_assert(traits::is_nonbool_integral_v<T>, "Pls, gimme something nonbool.");
 		return iter::impl::Iterable<true, T>{value};
 	}
 

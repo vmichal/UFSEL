@@ -46,21 +46,18 @@ namespace ufsel::bit {
 #include UFSEL_CONFIGURATION_FILE
 #endif
 
+#include "traits.hpp"
+
 namespace ufsel::bit {
 	//TODO use C++20 [[nodiscard("Reason")]]
-
-	namespace impl {
-		template<typename T>
-		constexpr bool is_sensible_integral_v = std::is_integral_v<T> && not std::is_same_v<T, bool>;
-	}
 
 	/*Returns bitwise disjunction of first argument (e.g. register value)
 	and all subsequent arguments identifying separate bits or bitfields.*/
 	template<typename T, typename ...Args>
 	[[nodiscard]]
 	constexpr T set(T value, Args ... args) {
-		static_assert(impl::is_sensible_integral_v<T>);
-		static_assert((impl::is_sensible_integral_v<Args> && ...));
+		static_assert(traits::is_nonbool_integral_v<T>);
+		static_assert((traits::is_nonbool_integral_v<Args> && ...));
 
 		return (value | ... | args);
 	}
@@ -75,7 +72,7 @@ namespace ufsel::bit {
 	template<typename T = machine_word>
 	[[nodiscard]]
 	constexpr T bit(unsigned index) {
-		static_assert(impl::is_sensible_integral_v<T>);
+		static_assert(traits::is_nonbool_integral_v<T>);
 		return T{ 1 } << index;
 	}
 
@@ -83,7 +80,7 @@ namespace ufsel::bit {
 	template<typename T = machine_word, typename ...Args>
 	[[nodiscard]]
 	constexpr T bitmask(Args ... args) {
-		static_assert((impl::is_sensible_integral_v<Args> && ...));
+		static_assert((traits::is_nonbool_integral_v<Args> && ...));
 		return (T(args) | ...);
 	}
 	// Returns object of type T with lower 'width' bits set and the rest cleared.
@@ -130,8 +127,8 @@ namespace ufsel::bit {
 	template<typename T, typename ...Args>
 	[[nodiscard]]
 	constexpr T get(T value, Args ... args) {
-		static_assert(impl::is_sensible_integral_v<T>);
-		static_assert((impl::is_sensible_integral_v<Args> && ...));
+		static_assert(traits::is_nonbool_integral_v<T>);
+		static_assert((traits::is_nonbool_integral_v<Args> && ...));
 		static_assert(sizeof...(Args), "You must specify at least some bit.");
 
 		return value & set(args...);
@@ -141,8 +138,8 @@ namespace ufsel::bit {
 	template<typename T, typename ...Args>
 	[[nodiscard]]
 	constexpr bool all_set(T value, Args ...bitmask) {
-		static_assert(impl::is_sensible_integral_v<T>);
-		static_assert((impl::is_sensible_integral_v<Args> && ...));
+		static_assert(traits::is_nonbool_integral_v<T>);
+		static_assert((traits::is_nonbool_integral_v<Args> && ...));
 		static_assert(sizeof...(Args), "You must specify at least some bit.");
 
 		return set(value, bitmask...) == value;
@@ -152,8 +149,8 @@ namespace ufsel::bit {
 	template<typename T, typename ...Args>
 	[[nodiscard]]
 	constexpr bool all_cleared(T value, Args ...bitmask) {
-		static_assert(impl::is_sensible_integral_v<T>);
-		static_assert((impl::is_sensible_integral_v<Args> && ...));
+		static_assert(traits::is_nonbool_integral_v<T>);
+		static_assert((traits::is_nonbool_integral_v<Args> && ...));
 		static_assert(sizeof...(Args), "You must specify at least some bit.");
 
 		return get(value, bitmask...) == 0;
@@ -178,8 +175,8 @@ namespace ufsel::bit {
 	template<typename T, typename ...Args>
 	[[nodiscard]]
 	constexpr T clear(T value, Args... args) {
-		static_assert(impl::is_sensible_integral_v<T>);
-		static_assert((impl::is_sensible_integral_v<Args> && ...));
+		static_assert(traits::is_nonbool_integral_v<T>);
+		static_assert((traits::is_nonbool_integral_v<Args> && ...));
 		static_assert(sizeof...(Args), "You must specify at least some bit.");
 
 		return value & ~set(args...);
@@ -196,8 +193,8 @@ namespace ufsel::bit {
 	template<typename T, typename ...Args>
 	[[nodiscard]]
 	constexpr T toggle(T value, Args... args) {
-		static_assert(impl::is_sensible_integral_v<T>);
-		static_assert((impl::is_sensible_integral_v<Args> && ...));
+		static_assert(traits::is_nonbool_integral_v<T>);
+		static_assert((traits::is_nonbool_integral_v<Args> && ...));
 		static_assert(sizeof...(Args), "You must specify at least some bit.");
 
 		return value ^ set(args...);
@@ -216,7 +213,7 @@ namespace ufsel::bit {
 	template<typename T, typename U>
 	[[nodiscard]]
 	constexpr T modify(T value, U mask, typename std::type_identity<U>::type new_value, unsigned shift = 0) {
-		static_assert(impl::is_sensible_integral_v<T>);
+		static_assert(traits::is_nonbool_integral_v<T>);
 
 		return (value & ~(mask << shift)) | (new_value << shift);
 	}
@@ -288,7 +285,7 @@ namespace ufsel::bit {
 		// Contains functionality shared between bit_proxy and mutable_bit_proxy
 		template<typename UnderlyingT, typename ExpositionT = UnderlyingT>
 		struct bit_proxy_base {
-			static_assert(impl::is_sensible_integral_v<UnderlyingT>, "Oh come on, gimme something sensible.");
+			static_assert(traits::is_nonbool_integral_v<UnderlyingT>, "Oh come on, gimme something nonbool.");
 			//TODO consider asserting that UnderlyingT is underlying type for ExpositionT
 			UnderlyingT & value_;
 			unsigned const start_, length_;
@@ -409,7 +406,7 @@ namespace ufsel::bit {
 
 			template<typename WriteAs>
 			constexpr void write(WriteAs value) {
-				static_assert(impl::is_sensible_integral_v<WriteAs>, "Oh come on, gimme something sensible.");
+				static_assert(traits::is_nonbool_integral_v<WriteAs>, "Oh come on, gimme something nonbool.");
 
 				using value_type = typename Cont::value_type;
 				std::common_type_t<WriteAs, value_type> carry = value;
@@ -539,16 +536,17 @@ namespace ufsel::bit {
 
 		using underlying_type = typename impl::deduce_underlying_type_for<UnderlyingT>::type;
 		using storage_type = typename impl::deduce_sliceable_storage_type_for<use_reference, UnderlyingT>::type;
-		static_assert(impl::is_sensible_integral_v<underlying_type>);
+		static_assert(traits::is_nonbool_integral_v<underlying_type>);
 
 		storage_type value_;
 
 		explicit constexpr sliceable(storage_type val) : value_{ val } {}
 
-		template<std::size_t N> requires requires {
-			impl::is_specialization_of_bitset<UnderlyingT>::value;
-			impl::is_valid_integer_width<N>;
-		}
+		template<std::size_t N> requires (
+			impl::is_specialization_of_bitset<UnderlyingT>::value &&
+			impl::is_valid_integer_width<N>
+		)
+
 		explicit constexpr sliceable(std::bitset<N> const &val) : value_( val.to_ullong() ) {}
 
 		//Accesses some contiguous subsequence of bits for reading only
