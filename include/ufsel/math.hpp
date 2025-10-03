@@ -37,11 +37,20 @@ namespace ufsel::math {
 #include <numbers>
 #include <array>
 #include <algorithm>
+#include <concepts>
 #include <functional>
+#include <bit>
 
 #include "units.hpp"
 
 namespace ufsel::math {
+
+	// Takes a numeric 'value' and rounds it up to the next multiple of 'alignment'
+	template<std::size_t alignment>
+	requires (std::has_single_bit(alignment))
+	auto align_up(std::integral auto value) {
+		return (value + alignment - 1) & ~(alignment - 1);
+	}
 
 	// Implements a linear interpolation of value f(x) at x that is located between two neighbouring
 	// lookup table breakpoints a and b with associated values fa and fb, respectivelly.
