@@ -71,17 +71,14 @@ namespace ufsel::bit {
 		}
 
 		namespace impl {
-			template<typename T, typename ...Args>
-			constexpr bool is_one_of_v = (std::is_same_v<T, Args> || ...);
+			template<typename T>
+			constexpr bool is_lvl_v = traits::type_is_one_of_v<std::remove_reference_t<T>, lvl::ones_t, lvl::zeros_t, lvl::all_bits_t>;
 
 			template<typename T>
-			constexpr bool is_lvl_v = is_one_of_v<std::remove_reference_t<T>, lvl::ones_t, lvl::zeros_t, lvl::all_bits_t>;
+			constexpr bool is_direction_v = traits::type_is_one_of_v<std::remove_reference_t<T>, dir::fromLSB_t, dir::fromMSB_t>;
 
 			template<typename T>
-			constexpr bool is_direction_v = is_one_of_v<std::remove_reference_t<T>, dir::fromLSB_t, dir::fromMSB_t>;
-
-			template<typename T>
-			constexpr bool is_returnable_v = is_one_of_v<std::remove_reference_t<T>, ret::bitmasks_t, ret::indices_t, ret::proxy_t, ret::index_mask_struct_t>;
+			constexpr bool is_returnable_v = traits::type_is_one_of_v<std::remove_reference_t<T>, ret::bitmasks_t, ret::indices_t, ret::proxy_t, ret::index_mask_struct_t>;
 		}
 
 		/* Random access iterator traversing the low level bitwise representation of given integral value.

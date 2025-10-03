@@ -23,6 +23,7 @@
 #include <cstring>
 #include <algorithm>
 #include <optional>
+#include <cstdint>
 
 namespace ufsel::traits {
 
@@ -99,26 +100,40 @@ namespace ufsel::traits {
 	template<typename T>
 	concept has_tuple_size = requires { std::tuple_size<std::remove_cvref_t<T>>::value; };
 
-	namespace detail {
-		template<typename T, T value, T ... list>
-		struct is_in_variadic_list : std::false_type { };
-
-		template<typename T, T value, T head, T ... rest>
-		struct is_in_variadic_list<T, value, head, rest...>
-				: std::conditional_t<
-						value == head,
-						std::true_type,
-						is_in_variadic_list<T, value, rest...>>
-				{ };
-
-	}
+	template<typename T, T value, T ... list>
+	struct value_is_one_of : std::bool_constant<((value == list) || ...)> {};
 
 	// Returns true iff `value` is found in the `list`
 	template<typename T, T value, T ... list>
-	constexpr bool is_in_variadic_list() {
-		//TODO add tests
-		return detail::is_in_variadic_list<T, value, list...>::value;
+	constexpr bool value_is_one_of_v = value_is_one_of<T, value, list...>::value;
+
+	template<typename T, typename ...Args>
+	struct type_is_one_of : std::bool_constant<(std::is_same_v<T, Args> || ...)> {};
+
+	template<typename T, typename ...Args>
+	constexpr bool type_is_one_of_v = type_is_one_of<T, Args...>::value;
+
+	namespace detail {
+		template<std::size_t size>
+		auto deduce_int_type_of_size() {
+			static_assert(value_is_one_of_v<std::size_t, size, 1, 2, 4, 8>, "Can't deduce any integer type of this width!");
+
+			if constexpr (size == 1)
+				return std::uint8_t{0};
+			else if constexpr (size == 2)
+				return std::uint16_t{0};
+			else if constexpr (size == 4)
+				return std::uint32_t{0};
+			else if constexpr (size == 8)
+				return std::uint64_t{0};
+		}
 	}
+
+	template<std::size_t size>
+	struct uint_of_size : std::type_identity<decltype(detail::deduce_int_type_of_size<size>())> {};
+
+	template<std::size_t size>
+	using uint_of_size_t = typename uint_of_size<size>::type;
 
 	// Returns the type of first element of variadic pack
 	template<typename ... Args>
