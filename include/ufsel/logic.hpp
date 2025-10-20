@@ -109,6 +109,8 @@ namespace ufsel::logic {
 
 		[[nodiscard]]
 		bool get_value() const { return value_; }
+		[[nodiscard]]
+		constexpr operator bool() const { return get_value(); }
 
 	};
 
