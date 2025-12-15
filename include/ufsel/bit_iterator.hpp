@@ -25,7 +25,7 @@ namespace ufsel::bit {
 
 		//Tag types. Objects of these types are used for iteration configuration using the | operator
 
-//What should we iterate on:
+		//What should we iterate on:
 		namespace lvl {
 
 			//Iterate over set bits

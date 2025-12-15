@@ -1,12 +1,12 @@
 
-Utility FSE Library
+Utility FSE Library (UFSEL)
 ===================
 
 Developed and maintained with love by Vojtěch Michal (vojta.michall@email.cz, +420 739 121 407, Discord `vojtechmichal`)<br/>
 since season 2020/2021 at eForce (FEE) Prague Formula.
 
-Universal collection of mostly header-only libraries containing stuff generally useful across all units.
-Implemented features are located into one of many modules:
+Universal collection of mostly header-only libraries containing stuff generally useful across various firmware projects.<br/>
+Implemented features are separated into individual modules:
  - **Assert** ... Implementation of macros `assert()` and `assert_unreachable()`
  - **BitOperations** ... Bit operations, integer slicing, bit iteration
  - **Coroutine** ... Various types for coroutine support missing in the standard library (as of C++20) - ability to wait on predicates or for fixed duration, wrappers for tasks and generators.
@@ -28,7 +28,7 @@ Implemented features are located into one of many modules:
   - **Git** ... expected to be used as git submodule
   - Compilation requires language features of **C++20**
 
-The library is separated into smaller **modules** (not in the meaning of C++ language), that are mostly independent of each other. Each module has exactly one cmake file
+The library is separated into smaller **modules** (not in the sense of C++ language modules), that are mostly independent of each other. Each module has exactly one cmake file
 situated in `ufsel/cmake` directory, that must be included by your project's `CMakeLists.txt` in order to make use of functionality of the corresponding module.
 This cmake file automatically takes care of adding defines, compiler flags etc. to make requested module available.
 
@@ -121,26 +121,11 @@ namespace ufsel {
 
 # Module documentation
 
- ## QueryRepositoryState
+## Assert
 
-Cornerstone of `SoftwareBuild` messages sent to CAN. Modifies the build process to issue a call to `git rev-parse` during compilation in order to retrieve the SHA1 hash of `HEAD`.
- Eight leading characters of the hash are then passed to the compiler as `-DUFSEL_GIT_COMMIT_HASH=wwxxyyzz`.
- 
- Additionally, this feature detects whether the currently compiled git repository has dirty working tree with uncommitted changes.
-The macro `UFSEL_GIT_REPO_DIRTY` is defined to either one or zero accordingly and may be used by client code. 
 
- Using this cmake module in your project activates the content of header `ufsel/sw_build.hpp`, which contains API to query
- the current repository state.
-```cpp
-//Synopsis of file include/ufsel/sw_build.hpp
-namespace ufsel::git {
-	std::uint32_t commit_hash();
-	bool has_dirty_working_tree();
-}
-```
-
- ## BitOperations
- Header only library implementing 
+## BitOperations
+ Header only library (`#include <ufsel/bit.hpp>`) implementing 
   - common bitwise operations using variadic function templates,
   - reading and mutation of subsequences of underlying bits of integral values,
   - highly configurable iteration over bits of an integral value.
@@ -157,7 +142,7 @@ The other takes `std::reference_wrapper` as the first argument and performs modi
 The `reference_wrapper` overload is only a syntactic sugar as can be seen from the next example. The following two expressions have identical behavior:
 ```cpp
 reg = ufsel::bit::clear(reg, bit(7), 0x1'00);`
-ufsel::bit::clear(std::ref(reg), 128, 256);`
+ufsel::bit::clear(std::ref(reg), 128, 256);` // same result
 ```
 
 Functions in this module can be classified as follows:
@@ -165,16 +150,16 @@ Functions in this module can be classified as follows:
 - Raw memory access: `access_register`
 - Bitwise operations: `get`, `set`, `clear`, `toggle`
 - Bitfield modification and querying: `modify`, `all_set`, `all_cleared`
-- Blocking delay until some bitmask is set or cleared: 'wait_until_set', 'wait_until_cleared'
+- Blocking delay until some bitmask is set or cleared: `wait_until_set`, `wait_until_cleared`
 
-Please referer to `include/ufsel/bit_operations.hpp` for documentation of individual functions.
+Please referer to `ufsel/bit_operations.hpp` for documentation of individual functions.
 
- ### Slicing integers into bitfields:
-Objects of type `sliceable` wrap an integral value and expose `operator[]` whose return value is a proxy class.
-Classes `bit_proxy` and `mutable_bit_proxy` facilitate read access to contiguous subsequences of bits of the stored value.
+ ### Slicing integers (bitfield access and mutation)
+Objects of type `sliceable` wrap an integral value and expose `operator[]` returning a proxy object.
+Classes `bit_proxy` and `mutable_bit_proxy` facilitate read access to contiguous subsequences of bits of the stored integral value.
 Additionally, objects of type `mutable_bit_proxy` are assignable. 
-Reads and writes though these types perform bit shifting automatically, the user should therefore use them as if all bitfields 
-spanned bits `[length-1 : 0]`. 
+Reads and writes (assignments) though these objects perform bit shifting automatically, the user should therefore use them as if all bitfields 
+spanned bits `[width-1 : 0]`. 
 If a written value is wider than the available number of bits, it is truncated modulo `2^width`.
 
 Integral value can be wrapped by `sliceable` either by reference or by copy. In former case all reads and writes access the referenced
@@ -184,7 +169,7 @@ or - more conveniently - using specialized types `sliceable_value` and `sliceabl
 
 There exists a third variant of `sliceable` - the RAII type `sliceable_with_deffered_writeback`. This type uses the same value semantics
 as `sliceable_value`, it howver keeps reference to the memory location and will copy the internal variable to referenced location
-during destructor call. This type is especially optimized when modifying fields of a register one by one, because it buffers modifications
+during destructor call. This type is especially useful when modifying fields of a register one by one, because it buffers modifications
 internally (hence is eligible to be placed in CPU register) and writes to memory only when object lifetime ends.
 
 There are two overloads of `sliceable::operator[]`. One accepts plain int, in which
@@ -194,7 +179,7 @@ and the lower end of desired bitfield (both indices are inclusive).
 Syntactic sugar in the form of user-defined literal operator and overloaded comma operator on `sliceable`
 allow the user to use syntax shown in the next example when constructing an object of type slice.
 
-Example: statement
+Example: The statement
 ```cpp
 //'15_to, 8' is the same as 'sliceable{15, 8}'
 sliceable_value{reg}[15_to, 8] = 0x123`;
@@ -215,13 +200,48 @@ TODO to be filled
  ## Functional
 TODO to be filled
 
- ## Units
- Configured by macros UFSEL_USING_UNIT_LITERALS and UFSEL_USING_UNITS. Defining them will 
- insert a declaration `using namespace ufsel::units` or `ufsel::units::literals` respectivelly
-into the global namespace.<br/>
- TODO to be filled
+ ## Itertools
+TODO to be filled
+
+ ## Logic
+TODO to be filled
+
+ ## Math
+TODO to be filled
+
+ ## Memory
+TODO to be filled
+
+## QueryRepositoryState (SW Build)
+
+Cornerstone of `SoftwareBuild` messages sent to CAN. Modifies the build process to issue a call to `git rev-parse` during compilation in order to retrieve the SHA1 hash of `HEAD`.
+ Eight leading characters of the hash are then passed to the compiler as `-DUFSEL_GIT_COMMIT_HASH=wwxxyyzz`.
+ 
+ Additionally, this feature detects whether the currently compiled git repository has dirty working tree with uncommitted changes.
+The macro `UFSEL_GIT_REPO_DIRTY` is defined to either one or zero accordingly and may be used by client code. 
+
+ Using this cmake module in your project activates the content of header `ufsel/sw_build.hpp`, which contains API to query
+ the current repository state.
+```cpp
+//Synopsis of file include/ufsel/sw_build.hpp
+namespace ufsel::git {
+	std::uint32_t commit_hash();
+	bool has_dirty_working_tree();
+}
+```
+
+## Time
+TODO to be filled
 
 ## Traits
 TODO to be filled
 
-TODO reorder these sections to match the order given in "Currently supported features". Provide documentation of all other modules.
+## Units
+
+Strongly typed implementation of physical units (`Voltage`, `Current`, `Temperature`, `Duration` etc.). Internally uses ints rather than floats to improve execution speed on chips without FPU. This may result in large quantization errors and possible overflows/underflows of intermediate results in arithmetic expressions.
+
+There are no operators defined between different units, so `Voltage v = Resistance{r} * Current{i};` does not compile. This is by design since various units have various underlying representations and such operations would be hard to implement with the current design. SHould such calculations be needed (e.g. in ADC reading conversion), convert all strongly-typed objects to ints/floats and run calculation with them.
+
+All units have associated literals (`15_V`, `10_A`, `60_degC`, `300_ms`, etc.) defined in nested namespace `ufsel::units::literals`. Defining macros `UFSEL_USING_UNIT_LITERALS` and `UFSEL_USING_UNITS` will insert a declaration `using namespace ufsel::units` or `ufsel::units::literals`, respectively, into the global namespace.
+
+
