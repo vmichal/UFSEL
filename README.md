@@ -121,8 +121,14 @@ namespace ufsel {
 
 # Module documentation
 
+All modules are thoroughly documented in their source code. This section contains additional overviews and summaries, but it is not a substitute for skimming through the module's source code.
+
 ## Assert
 
+Custom implementation of `assert` functionality that delegates to provided handler code (typically to `diagnostics::EverythingsFuckedUp`). It distinguishes a standard `assert(condition)` and `assert_unreachable()` used to mark never-to-be reached branches of code.
+
+Macros `UFSEL_USING_ASSERT` and `UFSEL_USING_CHEAP_ASSERT` select whether the underlying handler function receives the file and function names or not. Providing them is generally preferred for ECUs
+with standard output implementation, but it adds a lot of static strings to the binary. For applications with size restrictions, use the cheap assert.
 
 ## BitOperations
  Header only library (`#include <ufsel/bit.hpp>`) implementing 
@@ -194,6 +200,10 @@ In this case the object would be a temporary, hence the writeback would occur at
  ### Bitwise iteration:
 TODO to be filled
 
+ ## Coroutine
+ Library support for C++20 coroutines, originally missing in the standard.
+ TODO to be filled
+
  ## Itertools
  TODO to be filled
 
@@ -204,13 +214,13 @@ TODO to be filled
 TODO to be filled
 
  ## Logic
-TODO to be filled
+Simple common wrappers around logic values (e.g. edge detectors), threshold comparators and deglitch filters.
 
  ## Math
-TODO to be filled
+Various mathematical functions and utilities, e.g. part of motor controller math library originally developed for Disruptor. Contains low-pass filters, wrappers for converted and filtered ADC readings, function `align_up` etc.
 
  ## Memory
-TODO to be filled
+Provides `StaticAllocator` - a stateful allocator for standard containers (though it is tested only with `std::vector`) containing all elements in-place in its own storage.
 
 ## QueryRepositoryState (SW Build)
 
@@ -231,14 +241,19 @@ namespace ufsel::git {
 ```
 
 ## Time
-TODO to be filled
+Standardized implementation of high-level timing in our firmwares. It is based on `ufsel::units::Duration` with millisecond resolution.
+
+The struct `Timestamp` represents a unique timestamp in milliseconds queried by the static member-function `Timestamp::Now()` that must be provided by the user. 
+
+Objects of type `SysTickTimer` provide an API for periodic execution of tasks using the `if (timer.RestartIfTimeElapsed(period)) { /**/ }` pattern.
 
 ## Traits
-TODO to be filled
+
+Various metaprogramming features inspired by standard header `<type_traits>` required by other UFSEL modules (such as Functional) and other libraries, e.g. [CANEPP](https://eforce1.feld.cvut.cz/gitlab/fse/canepp#). Also includes types required to support Enum objects in CANEPP.
 
 ## Units
 
-Strongly typed implementation of physical units (`Voltage`, `Current`, `Temperature`, `Duration` etc.). Internally uses ints rather than floats to improve execution speed on chips without FPU. This may result in large quantization errors and possible overflows/underflows of intermediate results in arithmetic expressions.
+Strongly typed implementation of physical units (`Voltage`, `Current`, `Temperature`, `Duration` etc.) provided in `namespace ufsel::units`. Internally uses ints rather than floats to improve execution speed on chips without FPU. This may result in large quantization errors and possible overflows/underflows of intermediate results in arithmetic expressions.
 
 There are no operators defined between different units, so `Voltage v = Resistance{r} * Current{i};` does not compile. This is by design since various units have various underlying representations and such operations would be hard to implement with the current design. SHould such calculations be needed (e.g. in ADC reading conversion), convert all strongly-typed objects to ints/floats and run calculation with them.
 
