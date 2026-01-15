@@ -4,8 +4,12 @@ project(UfselTest CXX C ASM)
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/QueryRepositoryState.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/Itertools.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/Units.cmake")
+string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_USING_UNITS")
+string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_USING_UNIT_LITERALS")
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/Functional.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/BitOperations.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/Time.cmake")
+string(APPEND CMAKE_CXX_FLAGS " -DUFSEL_USING_TIME")
 
 set(SRC
         tests/src/main.cpp
