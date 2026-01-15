@@ -68,7 +68,7 @@ namespace ufsel::itertools::tests {
 			val = index;
 		using ret_type = decltype(*itertools::enumerate(array).begin());
 
-		static_assert(std::same_as<std::tuple<std::size_t, int&>, decltype(*itertools::enumerate(array).begin())>);
+		static_assert(std::same_as<std::tuple<int, int&>, decltype(*itertools::enumerate(array).begin())>);
 
 		auto const iterable = itertools::enumerate(array);
 		auto const pair_is_same = [](std::tuple<std::size_t, int&> const pair) { auto const [first, second] = pair; return static_cast<int>(first) == second; };
@@ -245,7 +245,7 @@ namespace ufsel::itertools::tests {
 		auto end = flattened.end();
 
 		auto [index, v, a, s] = *begin;
-		static_assert(std::same_as<std::size_t, decltype(index)>);
+		static_assert(std::same_as<int, decltype(index)>);
 		static_assert(std::same_as<int&, decltype(a)>);
 		static_assert(std::same_as<int&, decltype(v)>);
 		static_assert(std::same_as<char&, decltype(s)>);
