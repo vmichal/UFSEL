@@ -220,17 +220,13 @@ namespace ufsel::itertools {
 			constexpr chain_iterator(FirstRange&& first, OtherRanges&&...other)
 				: begin_{std::ranges::begin(first)}, end_{std::ranges::end(first)}, nested_{std::forward<OtherRanges>(other)...} {}
 
-			constexpr bool operator!=(std::default_sentinel_t) const {
+			friend constexpr bool operator==(chain_iterator const& self, std::default_sentinel_t) {
 				if constexpr (is_most_nested) {
-					return begin_ != end_;
+					return self.begin_ == self.end_;
 				}
 				else {
-					return begin_ != end_ || nested_ != std::default_sentinel;
+					return self.begin_ == self.end_ && self.nested_ == std::default_sentinel;
 				}
-			}
-
-			constexpr bool operator==(std::default_sentinel_t) const {
-				return !(*this != std::default_sentinel);
 			}
 
 			constexpr chain_iterator& operator++() {
