@@ -2,7 +2,7 @@
 Utility FSE Library (UFSEL)
 ===================
 
-Developed and maintained with love by Vojtěch Michal (vojta.michall@email.cz, +420 739 121 407, Discord `vojtechmichal`)<br/>
+Developed and maintained by Vojtěch Michal (Discord `vojtechmichal`)<br/>
 since season 2020/2021 at eForce (FEE) Prague Formula.
 
 Universal collection of mostly header-only libraries containing stuff generally useful across various firmware projects.<br/>
